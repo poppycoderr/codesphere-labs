@@ -1,0 +1,6 @@
+order	事件顺序：ApplicationStartedEvent → runner 开始 → runner 结束 → ApplicationReadyEvent 为 true
+port	端口在 runner 开始之前就能连上=true；runner 运行期间 /price 返回 200 cold=true
+price.after	runner 结束后 /price 返回 200 cached
+readiness	runner 运行期间就绪探针返回 503=true；就绪探针变成 200 的时刻在 runner 结束之后=true
+runner.fail	runner 运行 2 秒后抛异常：启动失败（缓存加载失败）；失败之前 /price 已经返回过 200=true；之后端口还能连上=false
+shutdown	关闭上下文时在途的 /slow 请求返回 200 done；关闭过程中新的请求得到 ERR ConnectException；关闭后端口还能连上=false

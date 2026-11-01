@@ -1,0 +1,23 @@
+id: spring/boot-startup-readiness
+title: "端口能连上，应用就绪了吗：ApplicationStartedEvent、Runner 开始、Runner 结束、ApplicationReadyEvent 依次发生；端口在 Runner 开始之前就能连上，Runner 预热的 2 秒里业务接口返回 200 cold，就绪探针返回 503，Runner 结束后才变成 200；关闭上下文时在途的 1.5 秒请求正常返回，新的连接被拒绝；Runner 抛异常导致启动失败之前，业务接口已经处理过请求"
+status: verified
+tier: regular
+article:
+  repository: codesphere
+  path: docs/spring/boot-startup-readiness.md
+runtime:
+  os: macOS 27.0
+  architecture: arm64
+  docker: "29.9.1"
+  components:
+    spring-boot: "4.1.2"
+    tomcat: "11.0.27"
+    jdk: "21"
+commands:
+  verify: make verify
+  evidence: make evidence
+  clean: make clean
+evidence:
+  verification: VERIFICATION.md
+  directory: evidence/
+last_verified: "2026-11-02"

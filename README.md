@@ -102,6 +102,7 @@
 | [spring/mvc-request-layers](spring/mvc-request-layers/) | MVC 请求各层：Filter、拦截器、Advice 的顺序与响应提交时机 | 标准：Spring Boot 4.1.2 + 内嵌 Tomcat | regular |
 | [spring/bean-identity](spring/bean-identity/) | 同一个 Bean：@Bean 方法调用的 full/lite、FactoryBean、registerSingleton、同名覆盖 | 标准：Spring Boot 4.1.2 | regular |
 | [spring/routing-datasource](spring/routing-datasource/) | 路由数据源：选库时机、延迟取连接、只读路由、路由键作用域与取桶 | 标准：Spring Boot 4.1.2 + 两个 H2 库 | regular |
+| [spring/boot-startup-readiness](spring/boot-startup-readiness/) | Boot 启动里程碑与接流：Runner 期间端口已接流、就绪探针、优雅停机、Runner 失败 | 已验证 | regular |
 | [system-design/dependency-graph-execution](system-design/dependency-graph-execution/) | 依赖任务图的执行 | 轻量：单文件调度器 | regular |
 | [system-design/sorting-selection-topk](system-design/sorting-selection-topk/) | 排序、选择与 Top K | 轻量：100 万条对象排序与选择 | performance |
 | [system-design/amortized-cost-tail](system-design/amortized-cost-tail/) | 均摊代价与尾延迟 | 轻量：扩容尖峰与小 N 查找 | performance |

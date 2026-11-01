@@ -1,0 +1,11 @@
+1240	ApplicationStartedEvent
+1258	port-open
+1258	/price 200 cold
+1287	availability CORRECT
+1288	runner-start
+1376	readiness 503 {"status":"OUT_OF_SERVICE"}
+3294	runner-end
+3294	/price 200 cached
+3295	ApplicationReadyEvent
+3296	availability ACCEPTING_TRAFFIC
+3303	readiness 200 {"status":"UP"}
