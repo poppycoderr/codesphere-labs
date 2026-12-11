@@ -102,13 +102,19 @@ public class Failover {
             log.println("table\tutc\tmono_ms\tevent\tdetail");
             ExecutorService pool = Executors.newFixedThreadPool(2);
             List<Future<?>> fs = new ArrayList<>();
+            // 先建好连接、写下 ambiguous-ready，等脚本断开复制网络后放下 ambiguous-go 再发送：
+            // 半同步的 2 秒等待从后台写入第一次卡住时算起，JVM 启动慢的机器上（CI 约 1 秒）再启动客户端，剩下的等待就不到 1 秒了
+            Map<String, Connection> conns = new HashMap<>();
+            for (String table : List.of("orders_no_key", "orders")) conns.put(table, connect("source", 1000));
+            Files.writeString(out.resolve("ambiguous-ready"), "");
+            for (int i = 0; i < 6000 && !Files.exists(out.resolve("ambiguous-go")); i++) Thread.sleep(10);
             for (String table : List.of("orders_no_key", "orders")) {
                 fs.add(pool.submit(() -> {
                     String rid = "ambiguous-" + table;
                     String insert = table.equals("orders")
                             ? "INSERT INTO orders (request_id, seq, created_at) VALUES ('" + rid + "', 0, NOW(6))"
                             : "INSERT INTO orders_no_key (request_id, created_at) VALUES ('" + rid + "', NOW(6))";
-                    try (Connection c = connect("source", 1000)) {
+                    try (Connection c = conns.get(table)) {
                         log.printf("%s\t%s\t%d\tsend\t%s%n", table, now(), mono(), rid);
                         c.createStatement().executeUpdate(insert);
                         log.printf("%s\t%s\t%d\tack\t%n", table, now(), mono());

@@ -77,10 +77,15 @@ log "场景三：半同步超时（2 秒）后退化为异步；同时观察重�
 R=semisync-timeout
 topology_up; semisync_on 2000; client setup "$OUT" source; wait_synced
 start_writer $R
+rm -f "$OUT/ambiguous-ready" "$OUT/ambiguous-go"
+client ambiguous "$OUT" & AMB=$!
+for i in $(seq 600); do [ -e "$OUT/ambiguous-ready" ] && break; sleep 0.1; done
 ev $R partition_started
 docker network disconnect "$NET_REPL" "$(cid replica1)"; docker network disconnect "$NET_REPL" "$(cid replica2)"
+touch "$OUT/ambiguous-go"
 ev $R partition "两个 replica 与 source 的复制网络断开"
-client ambiguous "$OUT"
+wait "$AMB"
+rm -f "$OUT/ambiguous-ready" "$OUT/ambiguous-go"
 echo "SHOW GLOBAL STATUS LIKE 'Rpl_semi_sync_source_%';" | on source -N >"$OUT/$R-semisync-status-before-fault.txt"
 sleep 2
 docker kill -s KILL "$(cid source)" >/dev/null; ev $R fault_injected "SIGKILL source"
