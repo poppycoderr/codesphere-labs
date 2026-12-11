@@ -15,3 +15,6 @@ target/
 # 代理的本地草稿（计划、评审、可视化）
 .agentdocs/
 node_modules/
+
+# CI 里 run-batch.sh 收集的运行输出
+batch-out/
