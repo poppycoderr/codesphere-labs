@@ -54,7 +54,8 @@ pod p3 worker "$R/app:1.0" Always "step5.always"
 pod p4 worker "$R/app:1.0" "" "step6.if_not_present_after_always"
 pod p5 worker "$R/app@$DA" "" "step7.by_digest"
 pod p6 worker2 "$R/app@$DA" "" "step7.by_digest"
-build_push build-B latest
+# 给已有的 build-B 镜像再打一个 latest 标签推送，而不是重新构建：构建缓存不命中时（CI 上常见）重建会得到另一个摘要
+docker tag "$R/app:1.0" "$R/app:latest"; docker push -q "$R/app:latest" >/dev/null
 pod p7 worker2 "$R/app:latest" "" "step8.latest_default_policy"
 # 仓库不可用时：Always 需要联系仓库，IfNotPresent 用本地已有的镜像
 docker stop "$REG" >/dev/null
