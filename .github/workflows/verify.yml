@@ -16,8 +16,8 @@ jobs:
     outputs:
       batches: ${{ steps.list.outputs.batches }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - run: pip install pyyaml
@@ -37,14 +37,14 @@ jobs:
       matrix:
         exps: ${{ fromJSON(needs.check.outputs.batches) }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "21"
           cache: maven
       # 按批缓存下载的 jar 与 Maven 仓库：几十个作业同时下载，Maven Central 会返回 429
-      - uses: actions/cache/restore@v4
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
           key: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-${{ github.run_id }}
@@ -52,12 +52,12 @@ jobs:
       - run: shared/scripts/run-batch.sh ${{ matrix.exps }}
       # 有实验失败时也保存，否则失败的批永远拿不到缓存
       - if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .cache
           key: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-${{ github.run_id }}
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: evidence-${{ strategy.job-index }}
           path: batch-out
