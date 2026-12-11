@@ -9,10 +9,10 @@ source ../../shared/scripts/lib.sh
 require docker python3
 OUT="${1:-build/run}"; mkdir -p "$OUT"; find "$OUT" -mindepth 1 ! -name README.md -delete
 MVN="maven@sha256:0396dcd8cd0d46a0d2026449b714b2a5bbe53cce030975b5a41f8ffa3f5f0525"
-rm -rf build/ws; python3 src/gen.py build/ws
+rmrf build/ws; python3 src/gen.py build/ws
 mkdir -p "$LABS_CACHE/m2repo"
 docker run --rm -v "$PWD/build/ws:/ws" -v "$PWD/$OUT:/out" -v "$PWD/src/run-in-container.sh:/run.sh:ro" -v "$LABS_CACHE/m2repo:/root/.m2" "$MVN" sh /run.sh >&2
-rm -rf build/ws
+rmrf build/ws
 write_environment "$OUT/environment.txt" "maven_image: $MVN" "container_maven: $(sed -n 1p "$OUT/maven-version.txt")" "container_java: $(sed -n 2p "$OUT/maven-version.txt")" \
   "maven-dependency-plugin: 3.11.0" "maven-enforcer-plugin: 3.6.3" "maven-compiler-plugin: 3.16.0"
 rm "$OUT/maven-version.txt"

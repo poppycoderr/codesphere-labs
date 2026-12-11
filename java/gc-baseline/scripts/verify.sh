@@ -50,12 +50,12 @@ docker rm -f csl-gc-baseline >/dev/null
 
 log "OOM 自动转储：-Xmx256m，分别保留 64 KB 与 1 MB 的数组"
 for kb in 64 1024; do
-  rm -f build/tmp/*.hprof
+  rmrf build/tmp/*.hprof
   jdk 2g java -Xmx256m -XX:+HeapDumpOnOutOfMemoryError -XX:HeapDumpPath=/w/build/tmp/oom.hprof src/Oom.java "$kb" 2>&1 | normalize_paths >"$OUT/oom-${kb}k.log" || true
-  bytes=$(wc -c <build/tmp/oom.hprof | tr -d ' ')
+  bytes=$(ls -ln build/tmp/oom.hprof | awk '{print $5}')
   echo "oom.dump.${kb}k	-Xmx256m、每次保留 ${kb} KB 的数组，OutOfMemoryError 后生成的 hprof：$((bytes / 1048576)) MB" >>"$OUT/summary.tsv"
 done
-rm -f build/tmp/oom.hprof
+rmrf build/tmp/oom.hprof
 { docker run --rm "$J21" java -version 2>&1 | sed -n 2p; docker run --rm "$JDK_IMAGE" java -version 2>&1 | sed -n 2p; } >"$OUT/jdk-versions.txt"
 write_environment "$OUT/environment.txt" "jdk21_image: $J21" "jdk25_image: ${JDK_IMAGE}（默认参数、jcmd、jstat、OOM 只在 JDK 25 上跑）" "container: 2 CPU，内存 2 GB 或 4 GB"
 cat "$OUT"/flags-*.txt "$OUT/summary.tsv" >&2

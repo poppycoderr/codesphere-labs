@@ -4,9 +4,15 @@ set -euo pipefail
 
 LABS_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 LABS_CACHE="${LABS_CACHE:-$LABS_ROOT/.cache}"
+# 先由当前用户建好缓存目录：在 Linux 上，挂载一个不存在的目录会让 Docker 以 root 创建它，之后宿主写不进去
+mkdir -p "$LABS_CACHE/m2"
+LABS_HELPER_IMAGE="busybox:1.37@sha256:bdf57e528e45e4433820e045b29b4597825a1c9e38353532d90a01445013f82e"
 
 log()  { printf '\033[36m[labs]\033[0m %s\n' "$*" >&2; }
 fail() { printf '\033[31m[labs] 失败：\033[0m%s\n' "$*" >&2; exit 1; }
+
+# 删除当前目录下的路径。Linux 上容器以 root 写进挂载目录的文件，宿主用户删不掉，这时改在容器里删
+rmrf() { rm -rf "$@" 2>/dev/null || docker run --rm -v "$PWD:/w" -w /w "$LABS_HELPER_IMAGE" rm -rf "$@"; }
 
 # require <命令>...：缺少依赖时直接失败
 require() {
