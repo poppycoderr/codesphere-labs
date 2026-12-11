@@ -11,8 +11,10 @@ JDK21=eclipse-temurin@sha256:78ab9771b4650066c3ef748d46e05dbd6094d8bb34e0667a074
 JDK25=eclipse-temurin@sha256:97014c4b396021f9ddb7d592a7dbedb0c4e4215c29e03dc01c393558aefb71c2
 java src/VT.java throughput >"$OUT/throughput.tsv"
 java src/VT.java pinning >"$OUT/pinning-local.tsv"
-docker run --rm --cpus 6 -v "$PWD/src:/src:ro" "$JDK21" sh -c 'java -version 2>&1 | head -1; java /src/VT.java pinning' >"$OUT/pinning-jdk21.tsv"
-docker run --rm --cpus 6 -v "$PWD/src:/src:ro" "$JDK25" sh -c 'java -version 2>&1 | head -1; java /src/VT.java pinning' >"$OUT/pinning-jdk25.tsv"
+# 限 6 个 CPU；Docker 能用的不到 6 个时（CI 机器 4 个）用全部，断言按 JVM 看到的核数计算下限
+CPUS=$(docker info --format '{{.NCPU}}'); [ "$CPUS" -gt 6 ] && CPUS=6
+docker run --rm --cpus "$CPUS" -v "$PWD/src:/src:ro" "$JDK21" sh -c 'java -version 2>&1 | head -1; java /src/VT.java pinning' >"$OUT/pinning-jdk21.tsv"
+docker run --rm --cpus "$CPUS" -v "$PWD/src:/src:ro" "$JDK25" sh -c 'java -version 2>&1 | head -1; java /src/VT.java pinning' >"$OUT/pinning-jdk25.tsv"
 write_environment "$OUT/environment.txt" "image_jdk21: $JDK21" "image_jdk25: $JDK25"
 python3 - "$OUT" <<'PY'
 import sys, pathlib
