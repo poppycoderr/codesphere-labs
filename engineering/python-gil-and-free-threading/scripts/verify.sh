@@ -41,9 +41,13 @@ def ratio(key):
     return float(re.search(rf"^{re.escape(key)}\t.*的 ([\d.]+) 倍", t, re.M)[1])
 single = {l: int(re.search(rf"^{l}\.cpu\.single_ms\t.*：(\d+)ms", t, re.M)[1]) for l in ("gil", "ft", "ft_gil_on")}
 assert cores("gil.cpu.threads_4") < 1.3, cores("gil.cpu.threads_4")            # GIL：4 个线程只有 1 个核在算
-assert cores("ft.cpu.threads_2") > 1.6 and cores("ft.cpu.threads_4") > 2.5, (cores("ft.cpu.threads_2"), cores("ft.cpu.threads_4"))
+# 机器实际能给的并行度以 4 个进程为准：共享 CI 机器的 4 个 vCPU 常常只相当于两三个核，不能写死 4 核的阈值
+cap = cores("gil.cpu.processes_4")
+assert cap > 1.6, cap                                                            # 至少两个核可用，下面的比较才有意义
+assert cores("ft.cpu.threads_2") > 1.6, cores("ft.cpu.threads_2")
+assert cores("ft.cpu.threads_4") > 0.8 * cap, (cores("ft.cpu.threads_4"), cap)    # free-threaded 的线程和进程用上的核差不多
+assert cores("ft.cpu.threads_4") > cores("gil.cpu.threads_4") + 0.5, (cores("ft.cpu.threads_4"), cores("gil.cpu.threads_4"))
 assert cores("ft_gil_on.cpu.threads_4") < 1.5, cores("ft_gil_on.cpu.threads_4")  # 同一个二进制，打开 GIL 后又回到 1 个核
-assert cores("gil.cpu.processes_4") > 2.5, cores("gil.cpu.processes_4")
 for l in ("gil", "ft", "ft_gil_on"):
     assert ratio(f"{l}.io.threads_4") < 1.3, (l, ratio(f"{l}.io.threads_4"))   # 阻塞等待在两种构建上都能重叠
     for n in (2, 4):
