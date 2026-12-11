@@ -85,9 +85,12 @@ public class OverlapLab {
             exec(p, "CREATE EXTENSION IF NOT EXISTS btree_gist");
             exec(p, "DROP TABLE IF EXISTS duty");
             exec(p, "CREATE TABLE duty (id SERIAL PRIMARY KEY, member_id INT, period TSRANGE, EXCLUDE USING gist (member_id WITH =, period WITH &&))");
+            // B 等 A 插入之后再插入（A 还没提交）：B 等 A 提交，然后撞上排他约束。两边若恰好同时插入，
+            // 会互相等待对方提交，PostgreSQL 以死锁检测中止其中一个；结果同样只有一个成功，只是报错不同
+            CountDownLatch aInserted = new CountDownLatch(1);
             r = race(OverlapLab::pg, c -> { },
-                    c -> exec(c, "INSERT INTO duty (member_id, period) VALUES (1, '[2026-10-16 09:00, 2026-10-16 12:00)')"),
-                    c -> exec(c, "INSERT INTO duty (member_id, period) VALUES (1, '[2026-10-16 10:00, 2026-10-16 13:00)')"));
+                    c -> { exec(c, "INSERT INTO duty (member_id, period) VALUES (1, '[2026-10-16 09:00, 2026-10-16 12:00)')"); aInserted.countDown(); },
+                    c -> { aInserted.await(3, TimeUnit.SECONDS); exec(c, "INSERT INTO duty (member_id, period) VALUES (1, '[2026-10-16 10:00, 2026-10-16 13:00)')"); });
             out("pg_exclude", "PostgreSQL 排他约束 EXCLUDE (member_id WITH =, period WITH &&)，两个事务并发插入重叠区间：" + summary(r) + "；表里的值班 " + count(p, "SELECT COUNT(*) FROM duty"));
             exec(p, "INSERT INTO duty (member_id, period) VALUES (1, '[2026-10-17 09:00, 2026-10-17 12:00)')");
             String adj;
