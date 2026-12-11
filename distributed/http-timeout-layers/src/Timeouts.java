@@ -44,32 +44,34 @@ public class Timeouts {
         List<Socket> fillers = new ArrayList<>(startFullBacklog(9445));
         fillers.addAll(startFullBacklog(9447));   // 每个「SYN 没有回应」的场景各用一个新端口，互不影响
 
-        HttpClient client = HttpClient.newBuilder()
+        // 每个场景用一个新的客户端：共用一个客户端时，上一个场景留在连接池里的连接可能已被服务端关闭，
+        // 下一次请求复用它会立刻得到「header parser received no bytes」，和要测的超时无关
+        java.util.function.Supplier<HttpClient> fresh = () -> HttpClient.newBuilder()
                 .version(HttpClient.Version.HTTP_1_1)
                 .connectTimeout(Duration.ofSeconds(1))
                 .sslContext(ssl)
                 .build();
         System.out.println("config\t" + Runtime.version() + "：connectTimeout=1s，请求 timeout=2s，服务端每个阶段卡 5 秒；整次调用的截止时间默认 8 秒（防止测试挂住），body-stalled-with-deadline 设为 3 秒");
 
-        call(client, "refused", "https://127.0.0.1:9446/ok", Duration.ofSeconds(2));
-        call(client, "syn-dropped", "https://127.0.0.1:9445/ok", Duration.ofSeconds(2));
-        call(client, "tls-stalled", "https://127.0.0.1:9444/ok", Duration.ofSeconds(2));
-        call(client, "tls-stalled-no-request-timeout", "https://127.0.0.1:9444/ok", null);
+        call(fresh.get(), "refused", "https://127.0.0.1:9446/ok", Duration.ofSeconds(2));
+        call(fresh.get(), "syn-dropped", "https://127.0.0.1:9445/ok", Duration.ofSeconds(2));
+        call(fresh.get(), "tls-stalled", "https://127.0.0.1:9444/ok", Duration.ofSeconds(2));
+        call(fresh.get(), "tls-stalled-no-request-timeout", "https://127.0.0.1:9444/ok", null);
         HttpClient noConnectTimeout = HttpClient.newBuilder().version(HttpClient.Version.HTTP_1_1).sslContext(ssl).build();
         call(noConnectTimeout, "syn-dropped-request-timeout-only", "https://127.0.0.1:9447/ok", Duration.ofSeconds(2));
         call(noConnectTimeout, "tls-stalled-request-timeout-only", "https://127.0.0.1:9444/ok", Duration.ofSeconds(2));
-        call(client, "headers-stalled", "https://127.0.0.1:9443/slow-headers", Duration.ofSeconds(2));
-        call(client, "headers-stalled-no-request-timeout", "https://127.0.0.1:9443/slow-headers", null);
-        call(client, "body-stalled", "https://127.0.0.1:9443/slow-body", Duration.ofSeconds(2));
-        call(client, "body-stalled-with-deadline", "https://127.0.0.1:9443/slow-body", Duration.ofSeconds(2), null, 3);
+        call(fresh.get(), "headers-stalled", "https://127.0.0.1:9443/slow-headers", Duration.ofSeconds(2));
+        call(fresh.get(), "headers-stalled-no-request-timeout", "https://127.0.0.1:9443/slow-headers", null);
+        call(fresh.get(), "body-stalled", "https://127.0.0.1:9443/slow-body", Duration.ofSeconds(2));
+        call(fresh.get(), "body-stalled-with-deadline", "https://127.0.0.1:9443/slow-body", Duration.ofSeconds(2), null, 3);
 
         // 服务端已经执行了副作用，响应在超时之后才返回；客户端等 1.5 秒后重试一次
         for (boolean withKey : new boolean[] {false, true}) {
             sideEffects.set(0);
             String key = withKey ? "signup-42-" + UUID.randomUUID() : null;
-            String first = call(client, "commit-then-timeout." + (withKey ? "key" : "nokey") + ".1", "https://127.0.0.1:9443/reserve", Duration.ofSeconds(2), key);
+            String first = call(fresh.get(), "commit-then-timeout." + (withKey ? "key" : "nokey") + ".1", "https://127.0.0.1:9443/reserve", Duration.ofSeconds(2), key);
             Thread.sleep(1500);
-            String second = call(client, "commit-then-timeout." + (withKey ? "key" : "nokey") + ".2", "https://127.0.0.1:9443/reserve", Duration.ofSeconds(2), key);
+            String second = call(fresh.get(), "commit-then-timeout." + (withKey ? "key" : "nokey") + ".2", "https://127.0.0.1:9443/reserve", Duration.ofSeconds(2), key);
             Thread.sleep(2000);
             System.out.printf("reserve.%s\t%s：第一次 %s，重试 %s；服务端实际预留名额 %d 次%n", withKey ? "key" : "nokey",
                     withKey ? "带幂等键" : "不带幂等键", first, second, sideEffects.get());
