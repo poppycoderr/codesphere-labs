@@ -25,7 +25,8 @@ grep -E "TransactionSynchronization|通知组织者失败" "$OUT/maven-test.log"
   | sed -E 's/^[A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4} [0-9:]+ [AP]M /<timestamp> /' >"$OUT/after-commit-log.txt" || true
 
 expect_line "$OUT/test-results.txt" "tests=7 failures=0" "7 个测试全部通过"
-expect_line "$OUT/facts.tsv" "sync.order_and_threads	points@publisher audit@publisher email@async-1 afterCommit@publisher" "同步监听器按 @Order 在发布者线程执行，异步监听器在线程池，提交后监听器在提交后执行"
+# 异步监听器与提交后监听器分别在两个线程上运行，谁先记下是竞态，两种先后都对
+expect_regex "$OUT/facts.tsv" "^sync\.order_and_threads\tpoints@publisher audit@publisher (email@async-1 afterCommit@publisher|afterCommit@publisher email@async-1)$" "同步监听器按 @Order 在发布者线程执行，异步监听器在线程池，提交后监听器在提交后执行"
 expect_line "$OUT/facts.tsv" "sync.failure	发布者收到 审计写入失败；报名已提交 0 条；提交后监听器调用 0 次" "同步监听器失败让报名回滚"
 expect_line "$OUT/facts.tsv" "异步异常只进入 AsyncUncaughtExceptionHandler（1 次）" "异步监听器失败不影响发布者"
 expect_line "$OUT/facts.tsv" "连续发布 10 个事件，3 个被接受，7 个在发布者线程抛出 TaskRejectedException；被拒绝的报名已经保存 10 条" "有界线程池在发布者线程拒绝，报名与事件分叉"
