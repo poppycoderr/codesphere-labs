@@ -19,7 +19,18 @@ for exp in "$@"; do
   # Maven 下载失败（例如 Central 返回 429）会留下 *.lastUpdated 标记，之后不再重试；.cache 在 CI 里跨运行缓存，先清掉这些标记
   find .cache -name '*.lastUpdated' -delete 2>/dev/null || true
   skipfile=$(mktemp); export LABS_SKIP_FILE="$skipfile"
-  if make verify EXP="$exp"; then result="通过"
+  runlog=$(mktemp)
+  make verify EXP="$exp" 2>&1 | tee "$runlog"; rc=${PIPESTATUS[0]}
+  # Maven Central 对共享 CI 出口限流（429）时，失败与实验无关：等一分钟、清掉失败标记后只重跑一次
+  if [ "$rc" -ne 0 ] && [ ! -s "$skipfile" ] && grep -qE 'status code: 429|error: 429|Too Many Requests' "$runlog"; then
+    echo "::warning title=429 后重跑::$exp"
+    if sudo -n true 2>/dev/null; then sudo chown -R "$(id -u):$(id -g)" "$exp" .cache 2>/dev/null || true; fi
+    make clean EXP="$exp" >/dev/null 2>&1 || true
+    sleep 60; find .cache -name '*.lastUpdated' -delete 2>/dev/null || true
+    make verify EXP="$exp" 2>&1 | tee "$runlog"; rc=${PIPESTATUS[0]}
+  fi
+  rm -f "$runlog"
+  if [ "$rc" -eq 0 ]; then result="通过"
   elif [ -s "$skipfile" ]; then result="跳过：$(cat "$skipfile")"; skipped+=("$exp")
   else result="**失败**"; failed+=("$exp"); fi
   rm -f "$skipfile"; unset LABS_SKIP_FILE
