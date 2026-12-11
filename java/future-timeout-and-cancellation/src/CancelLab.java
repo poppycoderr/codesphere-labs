@@ -45,8 +45,9 @@ public class CancelLab {
             }
         }
 
-        /** 观察 200ms 内 tick 是否还在增长。 */
+        /** 观察 200ms 内 tick 是否还在增长。先等 50ms：中断到达时任务可能刚从 sleep 返回，还会再记一次 tick 才进入下一次 sleep。 */
         String observe() throws InterruptedException {
+            Thread.sleep(50);
             long before = ticks.get();
             Thread.sleep(200);
             return ticks.get() > before ? "任务仍在运行" : "任务已停止（" + exit + "）";
