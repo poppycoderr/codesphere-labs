@@ -15,7 +15,12 @@ mvn -B -q -Dstyle.color=never dependency:build-classpath -Dmdep.outputFile=targe
 mvn -B -q -Dstyle.color=never dependency:list -DincludeScope=runtime -DoutputFile="$PWD/$OUT/dependencies.txt" >/dev/null
 sed -i.bak -E 's/ -- module .*//' "$OUT/dependencies.txt" && rm -f "$OUT/dependencies.txt.bak"
 CP="target/classes:$(cat target/cp.txt)"
-run() { log "${*: -2:1} ${1}"; java "$@" 2>/dev/null | grep -E '^(generate|poi|fesod)' >>"$OUT/output.tsv"; }
+# 标准错误按场景存进文件，JVM 异常退出时（例如被内核的 OOM killer 杀掉）能看到原因
+run() {
+  local tag="${*: -2:1}${1}"; log "${*: -2:1} ${1}"
+  java "$@" 2>"$OUT/stderr-$tag.log" | grep -E '^(generate|poi|fesod)' >>"$OUT/output.tsv" \
+    || fail "${tag} 异常退出（退出码 ${PIPESTATUS[0]}），见 $OUT/stderr-$tag.log 的末尾：$(tail -3 "$OUT/stderr-$tag.log" | tr '\n' ' ')"
+}
 
 [ -f build/orders.xlsx ] || run -cp "$CP" labs.excel.ExcelMemory generate build/orders.xlsx
 if [ ! -s "$OUT/output.tsv" ]; then
