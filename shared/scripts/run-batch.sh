@@ -16,8 +16,9 @@ for exp in "$@"; do
     # 通过共用函数用到的 JDK 镜像
     grep -rqE 'JDK_IMAGE|java_in_network' "$exp/scripts" 2>/dev/null && sed -n 's/^JDK_IMAGE="\(.*\)"$/\1/p' shared/scripts/lib.sh
   } | sort -u | while read -r img; do docker pull -q "$img" >/dev/null 2>&1 || true; done
-  # Maven 下载失败（例如 Central 返回 429）会留下 *.lastUpdated 标记，之后不再重试；.cache 在 CI 里跨运行缓存，先清掉这些标记
-  find .cache -name '*.lastUpdated' -delete 2>/dev/null || true
+  # Maven 下载失败（例如 Central 返回 429）会留下 *.lastUpdated 与 resolver-status.properties 记录，之后不再重试；.cache 在 CI 里跨运行缓存，先清掉这些标记
+  if sudo -n true 2>/dev/null && [ -d .cache ]; then sudo chown -R "$(id -u):$(id -g)" .cache 2>/dev/null || true; fi
+  find .cache \( -name '*.lastUpdated' -o -name 'resolver-status.properties' \) -delete 2>/dev/null || true
   skipfile=$(mktemp); export LABS_SKIP_FILE="$skipfile"
   runlog=$(mktemp)
   make verify EXP="$exp" 2>&1 | tee "$runlog"; rc=${PIPESTATUS[0]}
@@ -26,7 +27,7 @@ for exp in "$@"; do
     echo "::warning title=429 后重跑::$exp"
     if sudo -n true 2>/dev/null; then sudo chown -R "$(id -u):$(id -g)" "$exp" .cache 2>/dev/null || true; fi
     make clean EXP="$exp" >/dev/null 2>&1 || true
-    sleep 60; find .cache -name '*.lastUpdated' -delete 2>/dev/null || true
+    sleep 60; find .cache \( -name '*.lastUpdated' -o -name 'resolver-status.properties' \) -delete 2>/dev/null || true
     make verify EXP="$exp" 2>&1 | tee "$runlog"; rc=${PIPESTATUS[0]}
   fi
   rm -f "$runlog"
