@@ -194,7 +194,9 @@ assert n("dns.short") == 2, g("dns.short")                         # web 在第�
 ext = g("dns.external")
 for d in ["example.com.default.svc.cluster.local.", "example.com.svc.cluster.local.", "example.com.cluster.local."]:
     assert f"A {d} NXDOMAIN" in ext, (d, ext)                       # 先把三个 search 域都试一遍
-assert n("dns.external") == 8 and n("dns.fqdn") == 2, (n("dns.external"), n("dns.fqdn"))
+search = re.search(r"search ([^；]+)", g("dns.resolv"))[1].split()
+# 每个 search 域各试一次 A 与 AAAA，最后才查原名：kind 会把节点自己的 search 域接在后面（CI 机器上多一个云厂商的内部域），所以按实际个数算
+assert n("dns.external") == 2 * (len(search) + 1) and n("dns.fqdn") == 2, (n("dns.external"), search, n("dns.fqdn"))
 ms = int(re.search(r"解析失败.*?耗时 (\d+)ms", g("np.egress"))[1])
 assert ms >= 5000, ms                                               # DNS 被丢弃时要等超时重试
 print(f"通过：example.com 触发 {n('dns.external')} 个查询，末尾带点只有 {n('dns.fqdn')} 个；DNS 被策略挡住时解析 {ms}ms 后失败")
