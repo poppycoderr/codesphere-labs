@@ -65,6 +65,9 @@ done
 
 # 3. 确认级别：三副本、min.insync.replicas=2；固定 2 万条/秒，比较延迟；再不限速比较吞吐
 topic acks 3 min.insync.replicas=2
+# 先预热一次、不记录：新 topic 的第一轮要承担元数据和首批日志段的开销，CI 上排在第一个的 acks=0 曾因此平均延迟 94ms
+client "$BIN/kafka-producer-perf-test.sh" --topic acks --num-records 50000 --throughput -1 --record-size 256 \
+  --command-property bootstrap.servers="$BOOT" acks=1 >/dev/null 2>&1
 for a in 0 1 all; do
   THROUGHPUT=20000 perf "acks-latency-$a" acks "--record-size 256" acks=$a
   perf "acks-max-$a" acks "--record-size 256" acks=$a
