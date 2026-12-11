@@ -57,8 +57,8 @@ for r in (1, 2):
     assert g["full"] == 0 and p["full"] > 0, (g, p)                                        # 顺序替换：G1 不退化，Parallel 周期性 Full GC
 gr, zr, z14 = run("g1-random"), run("zgc-random"), run("zgc-live1700")
 assert gr["full"] > 0, gr                                                                  # 随机替换：G1 退化出 Full GC
-# 分配停顿取决于有没有空闲 CPU 给并发回收：4 个 vCPU 的 CI 机器上随机替换也会有少量（42 次，对比堆余量不足时 4520 次）
-assert zr["full"] == 0 and zr["max"] < 2 and zr["stalls"] * 10 <= z14["stalls"], (zr, z14)   # ZGC 不受替换方式影响：没有 Full GC，分配停顿比堆余量不足时少一个数量级
+# 分配停顿取决于有没有空闲 CPU 给并发回收：本机随机替换 0 次；4 个 vCPU 的 CI 机器上 42—1310 次（同一轮堆余量不足时 4520—4759 次）
+assert zr["full"] == 0 and zr["max"] < 2 and zr["stalls"] < z14["stalls"], (zr, z14)   # ZGC 不受替换方式影响：没有 Full GC，停顿仍短，分配停顿少于堆余量不足时
 assert z14["stalls"] > 0 and z14["max"] < 2, z14                                            # 堆余量不足：停顿仍短，但出现分配停顿
 assert re.search(r"^explicit\.g1\t日志：Pause Full \(System\.gc\(\)\)", t, re.M)
 assert re.search(r"^explicit\.g1-concurrent\t日志：Pause Young \(Concurrent Start\) \(System\.gc\(\)\)", t, re.M)
