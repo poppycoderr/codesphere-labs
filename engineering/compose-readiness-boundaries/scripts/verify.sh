@@ -36,7 +36,7 @@ sleep 1
 WEB=$(dc ports ports ps -q web)
 o "ports.binding" "发布 127.0.0.1:18080:80 与 18081:80：绑定地址 $(docker inspect -f '{{range $p, $b := .NetworkSettings.Ports}}{{range $b}}{{.HostIp}}:{{.HostPort}} {{end}}{{end}}' "$WEB" | tr ' ' '\n' | grep -v '^$' | grep -v '::' | sort | tr '\n' ' ' | sed 's/ $//')"
 o "ports.expose" "镜像与 Compose 都没有声明 9000：同一网络的 peer 访问 web:9000 得到 $(dc ports ports exec -T peer sh -c 'nc -w 2 web 9000' 2>/dev/null || echo 失败)（EXPOSE 只是元数据，不控制可达性）；容器的 EXPOSE 列表 $(docker inspect -f '{{json .Config.ExposedPorts}}' "$WEB")（80 是发布端口时自动加上的）"
-o "dns.scope" "web 的服务名：同一项目里的 peer 能解析=$(dc ports ports exec -T peer sh -c 'nslookup web >/dev/null 2>&1 && echo true || echo false')；另一个项目的容器能解析=$(dc healthy healthy exec -T app sh -c 'nslookup web >/dev/null 2>&1 && echo true || echo false')"
+o "dns.scope" "web 的服务名：同一项目里的 peer 能解析=$(dc ports ports exec -T peer sh -c 'getent hosts web >/dev/null && echo true || echo false')；另一个项目的容器能解析=$(dc healthy healthy exec -T app sh -c 'getent hosts web >/dev/null && echo true || echo false')"
 
 # 三、项目名隔离与删除范围
 docker volume create csl-crb-shared >/dev/null
