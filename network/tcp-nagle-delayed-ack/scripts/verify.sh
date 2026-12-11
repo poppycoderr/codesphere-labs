@@ -39,7 +39,7 @@ o "nagle" "写 10 字节头、再写 10 字节体、再读响应（Nagle 默认�
 o "nodelay" "同样的写法，客户端设 TCP_NODELAY：中位数小于 5ms=$(lt "${MED[1]}" 5)；数据包 $(pk 9002) 个（每次写一个包）"
 o "joined" "不设 TCP_NODELAY，把头和体拼成一次 sendall：中位数小于 5ms=$(lt "${MED[2]}" 5)；数据包 $(pk 9003) 个"
 o "sendmsg" "不设 TCP_NODELAY，用 sendmsg([头, 体]) 一次提交两段：中位数小于 5ms=$(lt "${MED[3]}" 5)；数据包 $(pk 9004) 个"
-o "sysctl" "客户端 tcp_autocorking = $(c 'cat /proc/sys/net/ipv4/tcp_autocorking')；内核 $(c 'uname -r')"
+o "sysctl" "客户端 tcp_autocorking = $(c 'cat /proc/sys/net/ipv4/tcp_autocorking')"
 write_environment "$OUT/environment.txt" "netshoot: v0.16（固定 digest，python3 $(c 'python3 --version 2>&1 | cut -d" " -f2')）" "kernel: $(c 'uname -r')"
 cat "$f" "$OUT/timings.txt" >&2
 # 时间只断言范围，原始数值在 timings.txt；包数是确定的
@@ -48,6 +48,6 @@ nagle	写 10 字节头、再写 10 字节体、再读响应（Nagle 默认开启
 nodelay	同样的写法，客户端设 TCP_NODELAY：中位数小于 5ms=true；数据包 100 个（每次写一个包）
 joined	不设 TCP_NODELAY，把头和体拼成一次 sendall：中位数小于 5ms=true；数据包 50 个
 sendmsg	不设 TCP_NODELAY，用 sendmsg([头, 体]) 一次提交两段：中位数小于 5ms=true；数据包 50 个
-sysctl	客户端 tcp_autocorking = 1；内核 7.0.14-linuxkit
+sysctl	客户端 tcp_autocorking = 1
 EXPECTED
 log "全部通过，输出在 ${OUT}"
