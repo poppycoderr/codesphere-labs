@@ -36,7 +36,7 @@ junit_jar() {
   if [ ! -f "$jar" ]; then
     mkdir -p "$LABS_CACHE"
     log "下载 JUnit Platform Console Standalone $JUNIT_VERSION"
-    curl -fsSL -o "$jar.tmp" "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/$JUNIT_VERSION/junit-platform-console-standalone-$JUNIT_VERSION.jar"
+    curl -fsSL --retry 6 -o "$jar.tmp" "https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/$JUNIT_VERSION/junit-platform-console-standalone-$JUNIT_VERSION.jar"
     local got
     got=$(shasum -a 1 "$jar.tmp" 2>/dev/null | cut -d' ' -f1 || sha1sum "$jar.tmp" | cut -d' ' -f1)
     [ "$got" = "$JUNIT_SHA1" ] || { rm -f "$jar.tmp"; fail "JUnit jar 校验失败：$got"; }
@@ -52,7 +52,7 @@ maven_jar() {
   local jar="$LABS_CACHE/m2/$a-$v.jar"
   if [ ! -f "$jar" ]; then
     mkdir -p "$LABS_CACHE/m2"
-    curl -fsSL -o "$jar" "https://repo1.maven.org/maven2/${g//.//}/$a/$v/$a-$v.jar" || fail "下载 $1 失败"
+    curl -fsSL --retry 6 -o "$jar" "https://repo1.maven.org/maven2/${g//.//}/$a/$v/$a-$v.jar" || fail "下载 $1 失败"
   fi
   echo "$jar"
 }
@@ -113,7 +113,7 @@ mysql_exec() {
 # java_in_network <容器 ID> [java 参数...]：在与 MySQL 共享网络的 JDK 21 容器中运行，当前目录挂载为 /w，缓存目录挂载为 /cache
 java_in_network() {
   local cid="$1"; shift
-  docker run --rm --network "container:$cid" -v "$PWD:/w" -v "$LABS_CACHE:/cache" -w /w "$JDK_IMAGE" java "$@"
+  docker run --rm -q --network "container:$cid" -v "$PWD:/w" -v "$LABS_CACHE:/cache" -w /w "$JDK_IMAGE" java "$@"
 }
 
 # expect_regex <文件> <扩展正则> <说明>：断言证据中有匹配的行
@@ -140,7 +140,7 @@ kind_bin() {
   if [ ! -x "$bin" ]; then
     mkdir -p "$LABS_CACHE/bin"
     log "下载 kind ${KIND_VERSION}（$os-${arch}）"
-    curl -fsSL -o "$bin.tmp" "https://github.com/kubernetes-sigs/kind/releases/download/$KIND_VERSION/kind-$os-$arch"
+    curl -fsSL --retry 6 -o "$bin.tmp" "https://github.com/kubernetes-sigs/kind/releases/download/$KIND_VERSION/kind-$os-$arch"
     local got
     got=$(shasum -a 256 "$bin.tmp" 2>/dev/null | cut -d' ' -f1 || sha256sum "$bin.tmp" | cut -d' ' -f1)
     [ "$got" = "$want" ] || { rm -f "$bin.tmp"; fail "kind 校验失败：$got"; }

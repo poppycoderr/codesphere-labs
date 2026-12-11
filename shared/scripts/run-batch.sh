@@ -10,6 +10,12 @@ echo "|---|---|---|" >>"$summary"
 for exp in "$@"; do
   echo "::group::$exp"
   start=$(date +%s)
+  # 先拉好实验用到的固定 digest 镜像：不少脚本用 2>&1 收集 docker run 的输出，首次拉取的进度会混进结果文件。
+  # 本机通常已有缓存，所以只在 CI 上出现
+  { grep -rhoE '[a-z0-9][a-z0-9._/-]*(:[A-Za-z0-9._-]+)?@sha256:[0-9a-f]{64}' "$exp" --exclude-dir=build --exclude-dir=target 2>/dev/null
+    # 通过共用函数用到的 JDK 镜像
+    grep -rqE 'JDK_IMAGE|java_in_network' "$exp/scripts" 2>/dev/null && sed -n 's/^JDK_IMAGE="\(.*\)"$/\1/p' shared/scripts/lib.sh
+  } | sort -u | while read -r img; do docker pull -q "$img" >/dev/null 2>&1 || true; done
   if make verify EXP="$exp"; then result="通过"; else result="**失败**"; failed+=("$exp"); fi
   secs=$(( $(date +%s) - start ))
   # Linux 上容器以 root 写下的文件，宿主用户既打不进制品也删不掉，先收回所有权

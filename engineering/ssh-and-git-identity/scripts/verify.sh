@@ -15,7 +15,7 @@ join() { awk 'NR > 1 { printf "；" } { printf "%s", $0 }'; }
 # 1. 公钥大小与私钥权限（注释 macbook-2026，无口令，仅用于测量）
 ssh-keygen -q -t ed25519 -C "macbook-2026" -N "" -f "$T/id_ed25519"
 ssh-keygen -q -t rsa -b 4096 -C "macbook-2026" -N "" -f "$T/id_rsa"
-out key.ed25519 "Ed25519 公钥 $(wc -c <"$T/id_ed25519.pub" | tr -d ' ') 字节，私钥权限 $(stat -f %Lp "$T/id_ed25519" 2>/dev/null || stat -c %a "$T/id_ed25519")"
+out key.ed25519 "Ed25519 公钥 $(wc -c <"$T/id_ed25519.pub" | tr -d ' ') 字节，私钥权限 $(stat -c %a "$T/id_ed25519" 2>/dev/null || stat -f %Lp "$T/id_ed25519")"
 out key.rsa4096 "RSA 4096 公钥 $(wc -c <"$T/id_rsa.pub" | tr -d ' ') 字节"
 
 # 2. ssh -G：Host * 在前时 IdentityFile 累加；每个别名一个密钥时只剩一个
