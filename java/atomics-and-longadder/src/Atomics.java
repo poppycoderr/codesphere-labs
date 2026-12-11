@@ -121,19 +121,31 @@ public class Atomics {
 
     // ---------- 5 ----------
     static void limitCheck() throws Exception {
-        for (int round = 1; round <= 3; round++) {
-            LongAdder adder = new LongAdder();
-            AtomicLong atomic = new AtomicLong();
-            CountDownLatch go = new CountDownLatch(1);
-            run(THREADS, i -> {
-                go.await();
-                for (int k = 0; k < 10_000; k++) {
-                    if (adder.sum() < 1000) adder.increment();
-                    atomic.getAndUpdate(v -> v < 1000 ? v + 1 : v);
-                }
-            }, go);
-            System.out.printf("limit.%d\t限额 1000，%d 个线程争抢：LongAdder 先 sum() 再 increment() 最终 %,d，AtomicLong 条件 CAS 最终 %,d%n", round, THREADS, adder.sum(), atomic.get());
+        // 超发只在多个线程同时在 999 处通过检查时发生，是概率事件：核少的机器上 3 轮可能都恰好停在 1000。
+        // 最多做 10 组，每组 3 轮，输出第一组出现超发的结果，并写明做了几组
+        List<String> lines = new ArrayList<>();
+        int group = 0;
+        boolean overshoot = false;
+        while (!overshoot && group < 10) {
+            group++;
+            lines.clear();
+            for (int round = 1; round <= 3; round++) {
+                LongAdder adder = new LongAdder();
+                AtomicLong atomic = new AtomicLong();
+                CountDownLatch go = new CountDownLatch(1);
+                run(THREADS, i -> {
+                    go.await();
+                    for (int k = 0; k < 10_000; k++) {
+                        if (adder.sum() < 1000) adder.increment();
+                        atomic.getAndUpdate(v -> v < 1000 ? v + 1 : v);
+                    }
+                }, go);
+                lines.add(String.format("limit.%d\t限额 1000，%d 个线程争抢：LongAdder 先 sum() 再 increment() 最终 %,d，AtomicLong 条件 CAS 最终 %,d%n", round, THREADS, adder.sum(), atomic.get()));
+                if (adder.sum() > 1000) overshoot = true;
+            }
         }
+        lines.forEach(System.out::print);
+        System.out.println(overshoot ? "limit.attempts\t第 " + group + " 组（每组 3 轮）出现了超发" : "limit.attempts\t10 组（每组 3 轮）都没有出现超发");
     }
 
     // ---------- 6 ----------
