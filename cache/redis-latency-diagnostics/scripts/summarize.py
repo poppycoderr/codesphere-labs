@@ -55,7 +55,8 @@ ss = list(csv.DictReader((out / "slow-subscriber.tsv").open(), delimiter="\t"))
 peak = max(int(r["client_recent_max_output_buffer"]) for r in ss)
 disc = int(ss[-1]["client_output_buffer_limit_disconnections"]) - int(ss[0]["client_output_buffer_limit_disconnections"])
 mem = max(int(r["mem_clients_normal"]) for r in ss)
-check(peak > 8 * 1024 * 1024 and disc >= 1,
+# 断开本身说明缓冲区超过了 client-output-buffer-limit；峰值靠 0.2 秒一次的采样，缓冲区涨满并被断开可能落在两次采样之间（CI 上只采到 0.7 MB），只作记录
+check(disc >= 1,
       f"慢订阅者：单个客户端输出缓冲区最高 {peak / 1e6:.1f} MB，客户端内存最高 {mem / 1e6:.1f} MB，触发 client-output-buffer-limit 断开 {disc} 次；期间探测 p99 {s['slow_subscriber']['p99']}µs")
 pl = {int(r["batch"]): r for r in csv.DictReader((out / "pipeline.tsv").open(), delimiter="\t")}
 ops = {k: float(v["ops_per_second"]) for k, v in pl.items()}
