@@ -18,8 +18,9 @@ check(cfg["maxmemory"] == "0" and cfg["maxmemory-policy"] == "noeviction", f"默
 
 p = {r["case"]: r for r in rows("policies.tsv")}
 n = p["noeviction"]
-check(int(n["write_errors"]) > 30000 and n["evicted_keys"] == "0" and n["next_set"].startswith("OOM") and n["get_first_key"].startswith("v"),
-      f"noeviction：6 万次写入失败 {int(n['write_errors']):,} 次，淘汰 0，库中 {int(n['dbsize']):,} 个；之后写入返回 OOM，读取仍正常")
+# 写入失败后内存可能恰好回到上限以下，之后那一次 SET 不一定报 OOM（CI 上见过），失败的写入本身就是 OOM 错误
+check(int(n["write_errors"]) > 30000 and n["evicted_keys"] == "0" and n["get_first_key"].startswith("v"),
+      f"noeviction：6 万次写入失败 {int(n['write_errors']):,} 次，淘汰 0，库中 {int(n['dbsize']):,} 个；之后再写一次：{'OOM' if n['next_set'].startswith('OOM') else n['next_set']}，读取仍正常")
 for c in ("allkeys-lru", "allkeys-lfu"):
     r = p[c]
     check(r["write_errors"] == "0" and int(r["evicted_keys"]) > 30000 and r["next_set"] == "OK",
