@@ -19,8 +19,9 @@ docker volume create "$VOL" >/dev/null
 # run <上限> <场景> <输出文件>：在带内存上限、不允许换出的容器里运行一个场景，追加退出码与 OOMKilled
 run() {
   docker rm -f labs-cma-run >/dev/null 2>&1 || true
+  local since; since=$(date +%s)
   docker run --name labs-cma-run --memory "$1" --memory-swap "$1" --shm-size 512m -v "$PWD/src:/src:ro" -v "$VOL:/data" "$PY" python /src/memlab.py "$2" >"$3" 2>&1 || true
-  docker inspect labs-cma-run --format "$2.container	exit={{.State.ExitCode}} OOMKilled={{.State.OOMKilled}}" >>"$3"
+  printf '%s.container\texit=%s OOMKilled=%s\n' "$2" "$(docker inspect -f '{{.State.ExitCode}}' labs-cma-run)" "$(oom_killed labs-cma-run "$since")" >>"$3"
   docker rm labs-cma-run >/dev/null
 }
 run 1g accounting "$OUT/accounting.tsv"

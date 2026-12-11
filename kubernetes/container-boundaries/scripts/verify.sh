@@ -40,8 +40,9 @@ out cgroup.jvm_1g "$(docker run --rm --memory 1g --cpus 2 -v "$PWD/src:/src:ro" 
 out cgroup.jvm_unlimited "$(docker run --rm -v "$PWD/src:/src:ro" "$J25" java /src/Resources.java)"
 
 # 4. OOM：超过 memory.max 的进程被内核杀掉
+oom_since=$(date +%s)
 docker run --name csl-cb-oom --memory 64m --memory-swap 64m "$ALPINE" sh -c 'a=x; while true; do a="$a$a"; done' >/dev/null 2>&1 || true
-out oom "退出码 $(docker inspect -f '{{.State.ExitCode}}' csl-cb-oom)，OOMKilled=$(docker inspect -f '{{.State.OOMKilled}}' csl-cb-oom)"
+out oom "退出码 $(docker inspect -f '{{.State.ExitCode}}' csl-cb-oom)，OOMKilled=$(oom_killed csl-cb-oom "$oom_since")"
 docker rm -f csl-cb-oom >/dev/null
 
 # 5. 可写层与卷

@@ -18,6 +18,13 @@ skip() {
   exit 1
 }
 
+# oom_killed <容器名> <开始时间（Unix 秒）>：容器是否被 OOM 杀死，输出 true 或 false。
+# cgroup v2 上 Docker 的 State.OOMKilled 有竞态：OOM 事件晚于退出事件到达时不会被置为 true，所以再查一次 docker events 里的 oom 事件
+oom_killed() {
+  [ "$(docker inspect -f '{{.State.OOMKilled}}' "$1")" = true ] && { echo true; return; }
+  docker events --since "$2" --until "$(( $(date +%s) + 1 ))" --filter "container=$1" --filter event=oom --format '{{.Action}}' | grep oom >/dev/null && echo true || echo false
+}
+
 # 删除当前目录下的路径。Linux 上容器以 root 写进挂载目录的文件，宿主用户删不掉，这时改在容器里删
 rmrf() { rm -rf "$@" 2>/dev/null || docker run --rm -v "$PWD:/w" -w /w "$LABS_HELPER_IMAGE" rm -rf "$@"; }
 
