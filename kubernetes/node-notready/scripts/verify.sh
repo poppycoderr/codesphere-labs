@@ -115,7 +115,7 @@ sleep 2
 out stop.taints "污点：$(k get node "$W1" -o jsonpath='{range .spec.taints[*]}{.key}:{.effect} {end}')"
 until [ -n "$(k get pod "$OLD" -o jsonpath='{.metadata.deletionTimestamp}')" ]; do sleep 1; done
 out stop.evicted "停止 kubelet 后 $(since "$t") 秒旧 Pod 被标记删除（容忍 20 秒）"
-until k get pods -l app=web --field-selector status.phase=Running -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | grep -qx "$W2"; do sleep 1; done
+until k get pods -l app=web --field-selector status.phase=Running -o jsonpath='{range .items[*]}{.spec.nodeName}{"\n"}{end}' | grep -x "$W2" >/dev/null; do sleep 1; done
 NEW=$(k get pods -l app=web --field-selector spec.nodeName="$W2" -o jsonpath='{.items[0].metadata.name}'); NEWIP=$(k get pod "$NEW" -o jsonpath='{.status.podIP}')
 out stop.replaced "停止 kubelet 后 $(since "$t") 秒新 Pod 在 $W2 上运行"
 sleep 20

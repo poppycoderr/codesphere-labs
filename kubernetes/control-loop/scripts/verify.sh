@@ -33,12 +33,12 @@ out rs.revert "把 ReplicaSet 副本数改成 1：5 秒内被改回 3=$([ $back 
 P=$(k get pods -l app=web -o jsonpath='{.items[0].metadata.name}')
 k delete pod "$P" --wait=false >/dev/null
 k wait --for=jsonpath='{.status.readyReplicas}'=3 "rs/$RS" --timeout=60s >/dev/null
-out pod.recreate "删掉 Pod $( [ -n "$P" ] && echo 1 ) 个：随后又是 $(pods) 个，被删的名字不在其中=$(k get pods -l app=web -o name | grep -qx "pod/$P" && echo False || echo True)"
+out pod.recreate "删掉 Pod $( [ -n "$P" ] && echo 1 ) 个：随后又是 $(pods) 个，被删的名字不在其中=$(k get pods -l app=web -o name | grep -x "pod/$P" >/dev/null && echo False || echo True)"
 out gen.normal "$(k get deploy web -o jsonpath='正常时 generation={.metadata.generation}，observedGeneration={.status.observedGeneration}')"
 
 # 三、停掉 kube-controller-manager（静态 Pod：移走清单，kubelet 就停掉它）
 node mv /etc/kubernetes/manifests/kube-controller-manager.yaml /root/
-for i in $(seq 60); do node crictl ps --name kube-controller-manager -q | grep -q . || break; sleep 1; done
+for i in $(seq 60); do node crictl ps --name kube-controller-manager -q | grep . >/dev/null || break; sleep 1; done
 k patch deploy web -p '{"spec":{"template":{"metadata":{"annotations":{"lab/version":"2"}}}}}' >/dev/null
 P=$(k get pods -l app=web -o jsonpath='{.items[0].metadata.name}')
 k delete pod "$P" --wait=false >/dev/null

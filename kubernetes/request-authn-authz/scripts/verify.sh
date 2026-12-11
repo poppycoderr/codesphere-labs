@@ -77,7 +77,7 @@ spec:
       securityContext: {privileged: true}
 Y
 )
-out admission "命名空间设为 restricted 后，管理员创建特权 Pod：被拒绝=$(echo "$msg" | grep -q 'violates PodSecurity' && echo True || echo False)（PodSecurity 准入）；管理员对 pods 的 create 权限=$(k auth can-i create pods -n lab)"
+out admission "命名空间设为 restricted 后，管理员创建特权 Pod：被拒绝=$(echo "$msg" | grep 'violates PodSecurity' >/dev/null && echo True || echo False)（PodSecurity 准入）；管理员对 pods 的 create 权限=$(k auth can-i create pods -n lab)"
 
 "$(kind_bin)" version >"$OUT/cluster-version.txt"
 k version -o json | python3 -c 'import sys,json; print("server:", json.load(sys.stdin)["serverVersion"]["gitVersion"])' >>"$OUT/cluster-version.txt"

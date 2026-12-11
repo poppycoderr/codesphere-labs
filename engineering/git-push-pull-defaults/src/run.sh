@@ -24,7 +24,7 @@ o "config" "push.default 配置为「$(git config push.default || echo 未设置
 cd /tmp/r/alice && git switch -q -c feature && echo f1 >> f && git commit -qam f1
 o "push.no-upstream" "新分支 feature 没有上游时 git push：$(git push 2>&1 | first 'fatal|has no upstream' | sed 's/^fatal: //')"
 git -c push.autoSetupRemote=true push -q 2>/dev/null
-o "push.auto-setup" "设 push.autoSetupRemote=true 后 git push：远端 feature 存在=$(git ls-remote -q origin refs/heads/feature | grep -q . && echo true || echo false)，上游为 $(git rev-parse --abbrev-ref '@{u}')"
+o "push.auto-setup" "设 push.autoSetupRemote=true 后 git push：远端 feature 存在=$(git ls-remote -q origin refs/heads/feature | grep . >/dev/null && echo true || echo false)，上游为 $(git rev-parse --abbrev-ref '@{u}')"
 git switch -q -c local-name && git branch -q --set-upstream-to=origin/feature
 o "push.name-mismatch" "本地分支 local-name 的上游是 origin/feature（名字不同）时 git push：$(git push 2>&1 | first 'fatal' | sed 's/^fatal: //')"
 
@@ -59,6 +59,6 @@ git fetch -q
 o "force.lease-after-fetch" "bob 的编辑器在后台 fetch 了一次（远端跟踪分支更新为 alice-2，但没有合并）后 --force-with-lease --dry-run：$(git push --dry-run --force-with-lease 2>&1 | first 'forced update|rejected' | sed 's/^ *//')"
 o "force.if-includes" "同样的情况加 --force-if-includes：$(git push --force-with-lease --force-if-includes 2>&1 | first 'rejected|stale|includes' | sed 's/^ *//')"
 git push -q --force-with-lease 2>/dev/null
-o "force.lost" "不加 --force-if-includes 真的推送后：远端 main 的历史里还有 alice-2=$(git -C /tmp/r/origin.git log --format=%s main | grep -q alice-2 && echo true || echo false)"
+o "force.lost" "不加 --force-if-includes 真的推送后：远端 main 的历史里还有 alice-2=$(git -C /tmp/r/origin.git log --format=%s main | grep alice-2 >/dev/null && echo true || echo false)"
 
 o "env" "git $(git --version | cut -d' ' -f3)"
