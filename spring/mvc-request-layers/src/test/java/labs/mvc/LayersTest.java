@@ -24,7 +24,11 @@ class LayersTest {
     }
 
     HttpResponse<String> get(String path) throws Exception {
-        return http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).build(), HttpResponse.BodyHandlers.ofString());
+        var r = http.send(HttpRequest.newBuilder(URI.create("http://127.0.0.1:" + port + path)).build(), HttpResponse.BodyHandlers.ofString());
+        // 响应提交之后，服务端线程还要跑 postHandle、afterCompletion 和过滤器的后半段，客户端可能先收到响应：
+        // 等到过滤器记下 filter-after（最多 2 秒；过滤器自己抛异常的场景不会记，等满 2 秒）再读记录
+        for (int i = 0; i < 200 && journal.steps.stream().noneMatch(s -> s.startsWith("filter-after")); i++) Thread.sleep(10);
+        return r;
     }
 
     String headers(HttpResponse<String> r) {
