@@ -126,8 +126,10 @@ for lim in ["none", "1", "500m", "250m"]:
     r[lim] = [float(x) for x in m.groups()]
 assert r["none"][3] == 0 and r["1"][3] == 0, r                     # 配额足够时不限流
 assert r["250m"][2] < 0.25 and r["500m"][2] < 0.5, r               # 平均占用低于 limit
-assert r["250m"][3] > 0 and r["500m"][3] > 0, r                    # 仍然被限流
-assert r["250m"][0] > 3 * r["none"][0] and r["500m"][0] > 1.3 * r["none"][0], r
+# 500m 是否被限流取决于单个任务比 50ms 配额长还是短：本机任务约 63ms 会被限流，CPU 更快的 CI 机器上约 43ms，一个周期就跑完。
+# 250m 的 25ms 配额在两种机器上都不够，是这一节的主要结论（p50 本机 4.5 倍、CI 2.3 倍）
+assert r["250m"][3] > 0, r                                          # 仍然被限流
+assert r["250m"][0] > 2 * r["none"][0] and r["500m"][0] >= 0.9 * r["none"][0], r
 oom = int(re.search(r"^oom\.state\t.*重启 (\d+) 次", t, re.M)[1])
 assert oom >= 2, oom
 print(f"通过：p50 不限 {r['none'][0]:.0f}ms、500m {r['500m'][0]:.0f}ms、250m {r['250m'][0]:.0f}ms；OOM 重启 {oom} 次")
