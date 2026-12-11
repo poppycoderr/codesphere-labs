@@ -32,4 +32,4 @@ digest 是多架构清单的摘要，在 arm64 与 amd64 上都可以使用。
 | regular-docker | 需要单个 MySQL 或 Kafka 容器的实验 | 每次推送与 PR |
 | performance | 数据库性能样板等耗时、依赖稳定资源的实验 | 手动触发与每周定时复核 |
 
-CI 使用与本地相同的 `make verify`，并把各实验的 `build/run` 或 `target/run` 上传为 artifact。性能实验只断言执行计划、读取次数与数量级关系，耗时作为证据保存，不作为 CI 通过条件。
+CI 使用与本地相同的 `make verify`，按批运行（一个 matrix 最多 256 个作业，实验按 id 的 CRC32 分成 40 批），把各实验的 `build/run` 或 `target/run` 上传为 artifact，每批的作业摘要列出每个实验的结果与耗时。实验声明的环境前提不满足时（例如 `storage/mongodb-arbiter-majority` 需要内核 7.0.14 以上），脚本调用 `skip` 写下原因，CI 记为「跳过」并发出警告，不算通过。性能实验只断言执行计划、读取次数与数量级关系，耗时作为证据保存，不作为 CI 通过条件。

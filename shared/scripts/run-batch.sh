@@ -4,7 +4,7 @@
 set -uo pipefail
 cd "$(dirname "$0")/../.."
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
-failed=()
+failed=(); skipped=()
 echo "| 实验 | 结果 | 耗时 |" >>"$summary"
 echo "|---|---|---|" >>"$summary"
 for exp in "$@"; do
@@ -16,7 +16,11 @@ for exp in "$@"; do
     # 通过共用函数用到的 JDK 镜像
     grep -rqE 'JDK_IMAGE|java_in_network' "$exp/scripts" 2>/dev/null && sed -n 's/^JDK_IMAGE="\(.*\)"$/\1/p' shared/scripts/lib.sh
   } | sort -u | while read -r img; do docker pull -q "$img" >/dev/null 2>&1 || true; done
-  if make verify EXP="$exp"; then result="通过"; else result="**失败**"; failed+=("$exp"); fi
+  skipfile=$(mktemp); export LABS_SKIP_FILE="$skipfile"
+  if make verify EXP="$exp"; then result="通过"
+  elif [ -s "$skipfile" ]; then result="跳过：$(cat "$skipfile")"; skipped+=("$exp")
+  else result="**失败**"; failed+=("$exp"); fi
+  rm -f "$skipfile"; unset LABS_SKIP_FILE
   secs=$(( $(date +%s) - start ))
   # Linux 上容器以 root 写下的文件，宿主用户既打不进制品也删不掉，先收回所有权
   if sudo -n true 2>/dev/null; then sudo chown -R "$(id -u):$(id -g)" "$exp" .cache 2>/dev/null || true; fi
@@ -26,7 +30,11 @@ for exp in "$@"; do
   make clean EXP="$exp" >/dev/null 2>&1 || true
   echo "::endgroup::"
   echo "| \`$exp\` | $result | ${secs}s |" >>"$summary"
-  [ "$result" = "通过" ] || echo "::error title=实验失败::$exp"
+  case "$result" in
+    通过) ;;
+    跳过*) echo "::warning title=实验跳过::${exp}：${result#跳过：}" ;;
+    *) echo "::error title=实验失败::$exp" ;;
+  esac
 done
-echo "$(( $# - ${#failed[@]} ))/$# 通过"
+echo "$(( $# - ${#failed[@]} - ${#skipped[@]} ))/$# 通过，${#skipped[@]} 个跳过"
 [ ${#failed[@]} -eq 0 ] || { printf '失败：%s\n' "${failed[@]}"; exit 1; }

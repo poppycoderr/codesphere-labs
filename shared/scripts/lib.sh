@@ -11,6 +11,13 @@ LABS_HELPER_IMAGE="busybox:1.37@sha256:bdf57e528e45e4433820e045b29b4597825a1c9e3
 log()  { printf '\033[36m[labs]\033[0m %s\n' "$*" >&2; }
 fail() { printf '\033[31m[labs] 失败：\033[0m%s\n' "$*" >&2; exit 1; }
 
+# 环境不满足实验声明的前提（例如内核版本）时调用：写下原因后退出。CI 的 run-batch.sh 把它记为「跳过」并发出警告，不算通过
+skip() {
+  printf '\033[33m[labs] 跳过：\033[0m%s\n' "$*" >&2
+  [ -n "${LABS_SKIP_FILE:-}" ] && printf '%s\n' "$*" >"$LABS_SKIP_FILE"
+  exit 1
+}
+
 # 删除当前目录下的路径。Linux 上容器以 root 写进挂载目录的文件，宿主用户删不掉，这时改在容器里删
 rmrf() { rm -rf "$@" 2>/dev/null || docker run --rm -v "$PWD:/w" -w /w "$LABS_HELPER_IMAGE" rm -rf "$@"; }
 
@@ -118,7 +125,9 @@ java_in_network() {
 
 # expect_regex <文件> <扩展正则> <说明>：断言证据中有匹配的行
 expect_regex() {
-  grep -qE -- "$2" "$1" || fail "${3:-断言失败}：$1 中没有匹配 /$2/ 的行"
+  # GNU grep 不认 \t（当作字母 t），macOS 的 grep 认；先换成真正的制表符，两边结果才一样
+  local re="${2//\\t/$'\t'}"
+  grep -qE -- "$re" "$1" || fail "${3:-断言失败}：$1 中没有匹配 /$2/ 的行"
   log "通过：${3:-$2}"
 }
 

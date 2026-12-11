@@ -9,11 +9,10 @@ require docker
 OUT="${1:-build/run}"
 case "$OUT" in build/run|evidence) ;; *) fail "输出目录不合法";; esac
 KERNEL="$(docker info --format '{{.KernelVersion}}')"
-python3 - "$KERNEL" <<'KERNEL_CHECK'
+python3 - "$KERNEL" <<'KERNEL_CHECK' || skip "需要 Docker Linux 内核 >=7.0.14（MongoDB 9.0 在更旧的内核上拒绝启动，见 VERIFICATION.md）；当前=$KERNEL"
 import re, sys
 version=re.match(r'(\d+)\.(\d+)\.(\d+)',sys.argv[1])
-if version is None or tuple(map(int,version.groups())) < (7,0,14):
-    raise SystemExit('需要 Docker Linux 内核 >=7.0.14；当前='+sys.argv[1])
+sys.exit(0 if version and tuple(map(int,version.groups())) >= (7,0,14) else 1)
 KERNEL_CHECK
 mkdir -p "$OUT" "$LABS_CACHE/pip"
 find "$OUT" -mindepth 1 ! -name README.md -delete
