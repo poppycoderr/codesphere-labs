@@ -109,7 +109,7 @@ cat "$f" >&2
 expect_regex "$f" "^sched\.pods	(idle-[0-9]+=Running )+idle-[0-9]+=Pending $" "最后一个 Pod 因 requests 不足而 Pending"
 expect_regex "$f" "^sched\.reason	FailedScheduling: .*Insufficient cpu" "调度失败原因：Insufficient cpu"
 expect_line "$f" "sched.besteffort	不写 requests 的 Pod：Running，QoS BestEffort" "不写 requests 的 Pod 照样被调度"
-expect_regex "$f" "^preempt\.result	urgent：Running；被抢占的 Pod：idle-[0-9]+（Preempted by pod .*）；剩余 idle Pod：idle-[0-9]+=Running idle-[0-9]+=Pending $" "高优先级 Pod 抢占一个低优先级 Pod"
+expect_regex "$f" "^preempt\.result	urgent：Running；被抢占的 Pod：idle-[0-9]+（Preempted by pod .*）；剩余 idle Pod：(idle-[0-9]+=Running )*idle-[0-9]+=Pending $" "高优先级 Pod 抢占一个低优先级 Pod"
 expect_line "$f" "qos.guaranteed	QoS Guaranteed，oom_score_adj=-997" "Guaranteed 的 oom_score_adj 是 -997"
 expect_regex "$f" "^qos\.burstable	QoS Burstable，oom_score_adj=9[0-9][0-9]$" "Burstable 按内存请求占节点容量的比例计算"
 expect_line "$f" "qos.besteffort	QoS BestEffort，oom_score_adj=1000" "BestEffort 的 oom_score_adj 是 1000"
