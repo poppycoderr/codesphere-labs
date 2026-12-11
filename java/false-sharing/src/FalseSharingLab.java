@@ -109,7 +109,11 @@ public class FalseSharingLab {
 
         // 数组：相邻元素与相隔 32 个元素（256 字节）
         AtomicLongArray arr = new AtomicLongArray(64);
-        double near = race(() -> { for (long i = 0; i < OPS; i++) arr.getAndIncrement(16); }, () -> { for (long i = 0; i < OPS; i++) arr.getAndIncrement(17); });
+        // 数组对象的起始地址只按 8 字节对齐，相邻两个元素有 1/8 的概率恰好跨过 64 字节的缓存行边界。
+        // 测两对相隔 4 个元素的相邻元素取较慢的一对：缓存行边界每 8 个元素一个，两对里至少有一对同在一行
+        double near = Math.max(
+                race(() -> { for (long i = 0; i < OPS; i++) arr.getAndIncrement(16); }, () -> { for (long i = 0; i < OPS; i++) arr.getAndIncrement(17); }),
+                race(() -> { for (long i = 0; i < OPS; i++) arr.getAndIncrement(20); }, () -> { for (long i = 0; i < OPS; i++) arr.getAndIncrement(21); }));
         double far = race(() -> { for (long i = 0; i < OPS; i++) arr.getAndIncrement(16); }, () -> { for (long i = 0; i < OPS; i++) arr.getAndIncrement(48); });
         out("array.neighbors", fmt(near));
         out("array.32_apart", fmt(far));
