@@ -32,8 +32,10 @@ check(tps("same-row", 64) < 2 * tps("same-row", 1), f"同一行：1 线程 {tps(
 for t in (16, 64):
     # 线程启动有先后，偶尔有一两次更新恰好不需要等锁，所以按比例断言
     check(int(hr[("same-row", t)]["row_lock_waits"]) >= 0.99 * int(hr[("same-row", t)]["updates"]), f"同一行 {t} 线程：几乎每次更新都经历锁等待（{hr[('same-row', t)]['row_lock_waits']} / {hr[('same-row', t)]['updates']}）")
-check(spread64 > 5 * same64, f"64 线程分散到 1,000 行：{spread64} TPS，是同一行的 {spread64 / same64:.1f} 倍")
+# 吞吐随机器变化（本机 7.4 倍，4 核的 CI 机器 4.4 倍），只断言数量级关系
+check(spread64 > 3 * same64, f"64 线程分散到 1,000 行：{spread64} TPS，是同一行的 {spread64 / same64:.1f} 倍")
 b4, b16 = tps("buckets-4", 64), tps("buckets-16", 64)
-check(same64 < b4 < b16, f"64 线程分桶：4 桶 {b4} TPS（{b4 / same64:.1f}×），16 桶 {b16} TPS（{b16 / same64:.1f}×）")
+# 文章的结论是 4 个桶几乎没有帮助（本机 1.1 倍，CI 上 0.8 倍），桶数明显多于线程才有效果：只断言 16 桶好于单行、也好于 4 桶（CI 上 16 桶只有 1.2—1.4 倍）
+check(b4 < b16 and b16 > same64, f"64 线程分桶：4 桶 {b4} TPS（{b4 / same64:.1f}×），16 桶 {b16} TPS（{b16 / same64:.1f}×）")
 if failures:
     sys.exit(f"{len(failures)} 项断言失败")
