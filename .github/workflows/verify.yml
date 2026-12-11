@@ -44,12 +44,18 @@ jobs:
           java-version: "21"
           cache: maven
       # 按批缓存下载的 jar 与 Maven 仓库：几十个作业同时下载，Maven Central 会返回 429
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
         with:
           path: .cache
           key: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-${{ github.run_id }}
           restore-keys: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-
       - run: shared/scripts/run-batch.sh ${{ matrix.exps }}
+      # 有实验失败时也保存，否则失败的批永远拿不到缓存
+      - if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .cache
+          key: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-${{ github.run_id }}
       - if: always()
         uses: actions/upload-artifact@v4
         with:
