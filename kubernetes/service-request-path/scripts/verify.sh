@@ -84,7 +84,12 @@ k wait --for=condition=Ready pod/cli pod/fe --timeout=120s >/dev/null
 CIP=$(k get svc web -o jsonpath='{.spec.clusterIP}')
 out svc.basic "ClusterIP ${CIP}；kube-proxy 模式：$(k get cm -n kube-system kube-proxy -o jsonpath='{.data.config\.conf}' | sed -n 's/^mode: //p')"
 out svc.endpointslice "EndpointSlice 中的端点（地址 就绪 节点）：$(k get endpointslice -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}{.addresses[0]} {.conditions.ready} {.nodeName}；{end}')"
-docker exec "$W1" iptables-save -t nat >"$OUT/iptables-nat-worker.txt"
+# kube-proxy 同步规则比 EndpointSlice 更新晚一点：等节点上跳转到 web 端点的规则数与端点数一致（最多 30 秒）再保存
+n_ep=$(k get endpointslice -l kubernetes.io/service-name=web -o jsonpath='{range .items[*].endpoints[*]}x{end}' | wc -c | tr -d ' ')
+for i in $(seq 60); do
+  docker exec "$W1" iptables-save -t nat >"$OUT/iptables-nat-worker.txt"
+  [ "$(grep -c -- '-A KUBE-SVC-.*default/web -> ' "$OUT/iptables-nat-worker.txt")" = "$n_ep" ] && break; sleep 0.5
+done
 out svc.iptables "$W1 上 default/web 的规则：$(python3 - "$OUT/iptables-nat-worker.txt" <<'PY'
 import re, sys
 rules = [l for l in open(sys.argv[1]) if "-A KUBE-SVC-" in l and "default/web -> " in l]
