@@ -35,7 +35,8 @@ check(m["first_15000_survived"] == "15000" and int(m["keys_with_ttl"]) < 15000,
       f"volatile-lru，先写 1.5 万条不带 TTL 的常驻数据、再写 4.5 万条带 TTL 的缓存：常驻数据 {int(m['first_15000_survived']):,} 条全部保留，淘汰 {int(m['evicted_keys']):,} 个全部来自缓存，缓存只剩 {int(m['keys_with_ttl']):,} / 45,000 条")
 
 s = {r["policy"]: r for r in rows("scan-pollution.tsv")}
-check(int(s["allkeys-lru"]["hot_survived"]) < 100 and int(s["allkeys-lfu"]["hot_survived"]) > 950,
+# LFU 是近似实现（采样淘汰），本机 1000 个全留下，CI 上见过 948 个：断言留下九成以上
+check(int(s["allkeys-lru"]["hot_survived"]) < 100 and int(s["allkeys-lfu"]["hot_survived"]) > 900,
       f"1000 个热 key 各读 30 次后遇到 6 万个一次性写入：allkeys-lru 存活 {s['allkeys-lru']['hot_survived']} 个，allkeys-lfu 存活 {s['allkeys-lfu']['hot_survived']} 个")
 
 def expiry(name, first_expire, last_expire):
