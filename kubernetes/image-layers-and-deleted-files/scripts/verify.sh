@@ -21,15 +21,15 @@ for v in $VARIANTS; do
     arg)          docker build -q --no-cache -f "$CTX/Dockerfile.$v" --build-arg "TOKEN=$TOKEN" -t "labs-ild:$v" "$CTX" >/dev/null ;;
     *)            docker build -q --no-cache -f "$CTX/Dockerfile.$v" -t "labs-ild:$v" "$CTX" >/dev/null ;;
   esac
-  size=$(docker image inspect "labs-ild:$v" --format '{{.Size}}')
-  printf '%s.size\t镜像大小约 %d MB\n' "$v" "$(( (size + 524288) / 1048576 ))" >>"$f"
+  docker save "labs-ild:$v" -o "build/tar/$v.tar"
+  # 大小取各层未压缩内容之和：docker image inspect 的 Size 随镜像存储而变（containerd 存储报告压缩后的大小，全零的大文件几乎不占），不能跨环境比较
+  printf '%s.size\t镜像大小约 %d MB\n' "$v" "$(python3 src/inspect_image.py "build/tar/$v.tar" --total-mb)" >>"$f"
   printf '%s.runtime\t容器里：/tmp/token.txt 存在 = %s，/big.bin 存在 = %s，/build.log 的内容 = %s\n' "$v" \
     "$(docker run --rm "labs-ild:$v" sh -c '[ -e /tmp/token.txt ] && echo true || echo false')" \
     "$(docker run --rm "labs-ild:$v" sh -c '[ -e /big.bin ] && echo true || echo false')" \
     "$(docker run --rm "labs-ild:$v" cat /build.log | tr -s ' ' | sed 's/^ //')" >>"$f"
-  docker save "labs-ild:$v" -o "build/tar/$v.tar"
   python3 src/inspect_image.py "build/tar/$v.tar" "$TOKEN" | sed "s/^/$v./" >>"$f"
-  printf '%s.history\tdocker history 的输出里含有令牌 = %s\n' "$v" "$(docker history --no-trunc "labs-ild:$v" | grep -q "$TOKEN" && echo true || echo false)" >>"$f"
+  printf '%s.history\tdocker history 的输出里含有令牌 = %s\n' "$v" "$(docker history --no-trunc "labs-ild:$v" | grep "$TOKEN" >/dev/null && echo true || echo false)" >>"$f"
 done
 write_environment "$OUT/environment.txt" "buildx: $(docker buildx version | awk '{print $2}')" "base_image: busybox@sha256:bdf57e528e45e4433820e045b29b4597825a1c9e38353532d90a01445013f82e"
 cat "$f" >&2

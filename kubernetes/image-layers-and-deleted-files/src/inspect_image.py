@@ -35,5 +35,19 @@ def main(path, needle):
     print("config\t镜像配置的构建历史里含有令牌 = %s" % str(needle.decode() in history).lower())
 
 
+def total_mb(path):
+    """各层未压缩文件内容之和，取整到 MB。"""
+    with tarfile.open(path) as outer:
+        manifest = json.load(outer.extractfile("manifest.json"))[0]
+        total = 0
+        for name in manifest["Layers"]:
+            with tarfile.open(fileobj=io.BytesIO(outer.extractfile(name).read()), mode="r:*") as layer:
+                total += sum(m.size for m in layer.getmembers() if m.isfile())
+    return round(total / 1048576)
+
+
 if __name__ == "__main__":
-    main(sys.argv[1], sys.argv[2])
+    if sys.argv[2] == "--total-mb":
+        print(total_mb(sys.argv[1]))
+    else:
+        main(sys.argv[1], sys.argv[2])
