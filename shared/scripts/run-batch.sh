@@ -16,6 +16,8 @@ for exp in "$@"; do
     # 通过共用函数用到的 JDK 镜像
     grep -rqE 'JDK_IMAGE|java_in_network' "$exp/scripts" 2>/dev/null && sed -n 's/^JDK_IMAGE="\(.*\)"$/\1/p' shared/scripts/lib.sh
   } | sort -u | while read -r img; do docker pull -q "$img" >/dev/null 2>&1 || true; done
+  # Maven 下载失败（例如 Central 返回 429）会留下 *.lastUpdated 标记，之后不再重试；.cache 在 CI 里跨运行缓存，先清掉这些标记
+  find .cache -name '*.lastUpdated' -delete 2>/dev/null || true
   skipfile=$(mktemp); export LABS_SKIP_FILE="$skipfile"
   if make verify EXP="$exp"; then result="通过"
   elif [ -s "$skipfile" ]; then result="跳过：$(cat "$skipfile")"; skipped+=("$exp")
