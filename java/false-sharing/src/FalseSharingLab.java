@@ -148,11 +148,16 @@ public class FalseSharingLab {
         Runnable readAdj = () -> { long s = 0; for (long i = 0; i < OPS; i++) s += (long) AB.getVolatile(ro); sink[0] = s; };
         Runnable readAnn = () -> { long s = 0; for (long i = 0; i < OPS; i++) s += (long) CB.getVolatile(roAnn); sink[1] = s; };
         double readAlone = solo(readAdj);
-        double[] tr = readerTime(readAdj, inc(AA, ro));
-        double[] tc = readerTime(readAnn, inc(CA, roAnn));
+        // 两个线程可能被调度到同一物理核的两个超线程上，它们共用 L1，缓存行不用在核之间转移，读者不会变慢。
+        // 测 3 轮取读者最慢的一轮，对照组取同样的轮数中最慢的一轮
+        double tr = 0, tc = 0;
+        for (int round = 0; round < 3; round++) {
+            tr = Math.max(tr, readerTime(readAdj, inc(AA, ro))[0]);
+            tc = Math.max(tc, readerTime(readAnn, inc(CA, roAnn))[0]);
+        }
         out("read.alone", fmt(readAlone));
-        out("read.next_to_writer", fmt(tr[0]));
-        out("read.contended_writer", fmt(tc[0]));
+        out("read.next_to_writer", fmt(tr));
+        out("read.contended_writer", fmt(tc));
 
         // 普通字段：循环里的写入可以被编译器合并，测到的不是内存写入
         Plain plain = new Plain();
