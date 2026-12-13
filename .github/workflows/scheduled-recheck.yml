@@ -51,6 +51,9 @@ jobs:
           key: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-${{ github.run_id }}
           restore-keys: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-
       - run: shared/scripts/run-batch.sh ${{ matrix.exps }}
+        env:
+          # Central 返回 429 时 Maven 自己按退避重试（默认 3 次、间隔 5 秒，几十个作业同时下载时不够）
+          MAVEN_ARGS: -Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.interval=10000 -Daether.connector.http.retryHandler.intervalMax=120000
       # 有实验失败时也保存，否则失败的批永远拿不到缓存
       - if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
