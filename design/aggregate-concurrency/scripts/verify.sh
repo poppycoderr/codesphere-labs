@@ -17,7 +17,8 @@ b = re.findall(r"B 版本号：成功 (\d+)，满员 (\d+)，放弃 (\d+)，冲�
 c = [int(x) for x in re.findall(r"C FOR UPDATE：成功 (\d+)", t)]
 d = [int(x) for x in re.findall(r"D 条件更新：成功 (\d+)", t)]
 assert len(a) == len(b) == len(c) == len(d) == 3, "应有 3 轮结果"
-assert all(x > 100 for x in a), f"先数再插应当超卖：{a}"
+# 超卖取决于快照读和插入之间交错得多紧，单独一轮可能恰好 100，个别插入还可能被当作死锁回滚：只断言 3 轮里至少一轮超卖
+assert max(a) > 100, f"先数再插应当超卖：{a}"
 assert all(int(ok) <= 100 and int(ok) + int(full) + int(gave) == 200 for ok, full, gave, _ in b), f"版本号写法不应超卖：{b}"
 assert all(int(gave) > 0 for _, _, gave, _ in b), f"热点上乐观锁应出现放弃：{b}"
 assert c == [100] * 3 and d == [100] * 3, f"FOR UPDATE 与条件更新应正好 100：{c} {d}"

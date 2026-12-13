@@ -18,8 +18,8 @@ public class Oversell {
         }
         for (int round = 1; round <= 3; round++) {
             reset();
-            AtomicInteger okA = new AtomicInteger();
-            run(i -> { if (checkThenInsert(1, "a" + i)) okA.incrementAndGet(); });
+            AtomicInteger okA = new AtomicInteger(), deadlockA = new AtomicInteger();
+            run(i -> { if (checkThenInsert(1, "a" + i, deadlockA)) okA.incrementAndGet(); });
             AtomicInteger okB = new AtomicInteger(), conflicts = new AtomicInteger(), full = new AtomicInteger(), gaveUp = new AtomicInteger();
             long t0 = System.nanoTime();
             run(i -> { switch (viaAggregate(2, "b" + i, conflicts)) { case "OK" -> okB.incrementAndGet(); case "FULL" -> full.incrementAndGet(); default -> gaveUp.incrementAndGet(); } });
@@ -32,8 +32,8 @@ public class Oversell {
             t0 = System.nanoTime();
             run(i -> { if (conditional(4, "d" + i)) okD.incrementAndGet(); else fullD.incrementAndGet(); });
             long tD = (System.nanoTime() - t0) / 1_000_000;
-            System.out.printf("第 %d 轮%n  A 查询后插入：成功 %d，实际行数 %d%n  B 版本号：成功 %d，满员 %d，放弃 %d，冲突 %d 次，行数 %d，%dms%n  C FOR UPDATE：成功 %d，满员 %d，行数 %d，%dms%n  D 条件更新：成功 %d，满员 %d，行数 %d，%dms%n",
-                round, okA.get(), count(1), okB.get(), full.get(), gaveUp.get(), conflicts.get(), count(2), tB, okC.get(), fullC.get(), count(3), tC, okD.get(), fullD.get(), count(4), tD);
+            System.out.printf("第 %d 轮%n  A 查询后插入：成功 %d，死锁回滚 %d，实际行数 %d%n  B 版本号：成功 %d，满员 %d，放弃 %d，冲突 %d 次，行数 %d，%dms%n  C FOR UPDATE：成功 %d，满员 %d，行数 %d，%dms%n  D 条件更新：成功 %d，满员 %d，行数 %d，%dms%n",
+                round, okA.get(), deadlockA.get(), count(1), okB.get(), full.get(), gaveUp.get(), conflicts.get(), count(2), tB, okC.get(), fullC.get(), count(3), tC, okD.get(), fullD.get(), count(4), tD);
         }
     }
 
@@ -42,14 +42,19 @@ public class Oversell {
         ExecutorService pool = Executors.newFixedThreadPool(REQ);
         CountDownLatch go = new CountDownLatch(1);
         List<Future<?>> fs = new ArrayList<>();
-        for (int i = 0; i < REQ; i++) { int n = i; fs.add(pool.submit(() -> { go.await(); t.run(n); return null; })); }
-        go.countDown();
-        for (Future<?> f : fs) f.get();
-        pool.shutdown();
+        try {
+            for (int i = 0; i < REQ; i++) { int n = i; fs.add(pool.submit(() -> { go.await(); t.run(n); return null; })); }
+            go.countDown();
+            for (Future<?> f : fs) f.get();
+        } finally {
+            // 线程池的线程不是守护线程，任务抛错后不关掉，JVM 不会退出
+            pool.shutdownNow();
+        }
     }
 
     // 规则写在服务里：先数一数，再插入
-    static boolean checkThenInsert(long sid, String who) throws SQLException {
+    // MySQL 可能把并发插入中的一个当作死锁回滚，这个请求就算失败
+    static boolean checkThenInsert(long sid, String who, AtomicInteger deadlocks) throws SQLException {
         try (Connection c = conn()) {
             c.setAutoCommit(false);
             int cap, used;
@@ -58,6 +63,8 @@ public class Oversell {
             if (used >= cap) { c.rollback(); return false; }
             try (PreparedStatement p = c.prepareStatement("INSERT INTO registration(session_id, attendee) VALUES (?,?)")) { p.setLong(1, sid); p.setString(2, who); p.executeUpdate(); }
             c.commit(); return true;
+        } catch (SQLTransactionRollbackException e) {
+            deadlocks.incrementAndGet(); return false;
         }
     }
 
