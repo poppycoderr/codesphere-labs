@@ -39,7 +39,7 @@ explicit g1-concurrent -XX:+UseG1GC -XX:+ExplicitGCInvokesConcurrent
 explicit g1-disabled -XX:+UseG1GC -XX:+DisableExplicitGC
 explicit zgc -XX:+UseZGC
 python3 scripts/summarize.py "$OUT" >/dev/null
-docker run --rm "$JDK25_IMAGE" java -version 2>&1 | head -1 >"$OUT/java-version.txt"
+docker run --rm "$JDK25_IMAGE" java -version 2>&1 | sed -n 1p >"$OUT/java-version.txt"
 write_environment "$OUT/environment.txt" "jdk_image: $JDK25_IMAGE" "container: 4 CPU、3 GB；堆固定 2 GB"
 cat "$OUT/summary.tsv" >&2
 python3 - "$OUT/summary.tsv" <<'PY'

@@ -17,7 +17,7 @@ mvn -B -q -Dstyle.color=never compile >"$OUT/maven-compile.log" 2>&1 || { cat "$
 for s in compile runtime test; do list "$s"; done
 mvn -B -q -Dstyle.color=never dependency:build-classpath -DincludeScope=runtime -Dmdep.outputFile="$PWD/target/runtime.cp" >/dev/null
 { java -cp "target/classes:$(cat target/runtime.cp)" labs.App 2>&1 || true; } | head -2 | normalize_paths >"$OUT/run-with-runtime-classpath.txt"
-write_environment "$OUT/environment.txt" "maven: $(mvn -v | head -1 | awk '{print $3}')" "maven-dependency-plugin: 3.8.1"
+write_environment "$OUT/environment.txt" "maven: $(mvn -v | sed -n 1p | awk '{print $3}')" "maven-dependency-plugin: 3.8.1"
 cat "$OUT"/classpath-*.txt "$OUT/run-with-runtime-classpath.txt" >&2
 expect_line "$OUT/classpath-compile.txt" "org.mapstruct:mapstruct:jar:1.6.3:provided" "provided 在编译类路径上"
 expect_line "$OUT/classpath-compile.txt" "commons-logging:commons-logging:jar:1.3.6:compile" "compile 在编译类路径上"

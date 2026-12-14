@@ -20,7 +20,7 @@ maven_jar org.ow2.asm:asm:9.10.1 >/dev/null; maven_jar org.ow2.asm:asm:9.7.1 >/d
   d "$J25" java -cp /cache/m2/asm-9.10.1.jar src/AsmParse.java build/classes26/Target.class | sed 's/^asm/asm-9.10.1/'
   d "$J25" java -cp /cache/m2/asm-9.7.1.jar src/AsmParse.java build/classes26/Target.class | sed 's/^asm/asm-9.7.1/'
 } >"$OUT/output.tsv"
-{ d "$J25" java -version 2>&1 | head -1; d "$J26" java -version 2>&1 | head -1; } >"$OUT/jdk-versions.txt"
+{ d "$J25" java -version 2>&1 | sed -n 1p; d "$J26" java -version 2>&1 | sed -n 1p; } >"$OUT/jdk-versions.txt"
 write_environment "$OUT/environment.txt" "jdk25_image: $J25" "jdk26_image: $J26" "asm: 9.10.1、9.7.1"
 f="$OUT/output.tsv"
 cat "$f" >&2

@@ -30,7 +30,7 @@ fi
 run -Xmx256m -cp "$CP" labs.excel.ExcelMemory fesod build/orders.xlsx
 run -Xmx6g -cp "$CP" labs.excel.ExcelMemory poi build/orders.xlsx
 run -Xmx8g -cp "$CP" labs.excel.ExcelMemory poi build/orders.xlsx
-write_environment "$OUT/environment.txt" "maven: $(mvn -v | head -1 | awk '{print $3}')"
+write_environment "$OUT/environment.txt" "maven: $(mvn -v | sed -n 1p | awk '{print $3}')"
 
 python3 - "$OUT/output.tsv" <<'PY'
 import re, sys

@@ -19,7 +19,7 @@ CLIENTS=$(maven_jar "org.apache.kafka:kafka-clients:4.3.1")
 docker run --rm -v "$PWD:/w" -v "$CLIENTS:/clients.jar:ro" -w /w "$J25" javac --release 21 -cp /clients.jar -d build/classes src/Ordering.java
 f="$OUT/output.tsv"
 docker run --rm --network "${PROJECT}_default" -v "$PWD/build/classes:/app" --entrypoint java "$IMAGE" -cp "/app:/opt/kafka/libs/*" Ordering kafka:9092 2>/dev/null >"$f"
-write_environment "$OUT/environment.txt" "kafka_image: $IMAGE" "kafka-clients: 4.3.1" "javac_image: $J25" "client_java: $(docker run --rm --entrypoint java "$IMAGE" -version 2>&1 | head -1)"
+write_environment "$OUT/environment.txt" "kafka_image: $IMAGE" "kafka-clients: 4.3.1" "javac_image: $J25" "client_java: $(docker run --rm --entrypoint java "$IMAGE" -version 2>&1 | sed -n 1p)"
 cat "$f" >&2
 # 键到分区的映射由哈希决定，其余场景按固定顺序构造，输出是确定的：与预期逐行比较
 diff - "$f" <<'EXPECTED' || fail "输出与预期不一致"

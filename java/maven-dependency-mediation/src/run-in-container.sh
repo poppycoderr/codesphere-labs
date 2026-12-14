@@ -19,4 +19,4 @@ for rule in dependencyConvergence requireUpperBoundDeps; do
   if mvn -B -Dstyle.color=never package >/tmp/enf.log 2>&1; then r="BUILD SUCCESS"; else r="BUILD FAILURE"; fi
   { echo "$r"; grep -E "Rule [0-9]+:|convergence error|upper bound dependencies error" /tmp/enf.log | sed 's/^\[ERROR\] //'; } >"$OUT/enforce-$rule.txt"
 done
-mvn -v | head -1 >"$OUT/maven-version.txt"; java -version 2>&1 | head -1 >>"$OUT/maven-version.txt"
+mvn -v | sed -n 1p >"$OUT/maven-version.txt"; java -version 2>&1 | sed -n 1p >>"$OUT/maven-version.txt"

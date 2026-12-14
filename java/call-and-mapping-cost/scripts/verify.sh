@@ -38,7 +38,7 @@ rm -rf target/bad && mkdir -p target/bad
     -Amapstruct.unmappedTargetPolicy=ERROR compat/bad-mapper/BadMapper.java 2>&1 && echo "编译成功" || echo "编译失败"; } \
   | normalize_paths >"$OUT/bad-mapper.txt"
 
-write_environment "$OUT/environment.txt" "maven: $(mvn -v | head -1 | awk '{print $3}')" "jmh: 1.37" "mapstruct: 1.6.3" "spring-beans: 7.0.9" "byte-buddy: 1.18.14"
+write_environment "$OUT/environment.txt" "maven: $(mvn -v | sed -n 1p | awk '{print $3}')" "jmh: 1.37" "mapstruct: 1.6.3" "spring-beans: 7.0.9" "byte-buddy: 1.18.14"
 python3 - "$OUT" <<'PY' | tee "$OUT/summary.tsv"
 import csv, sys
 out = sys.argv[1]

@@ -36,7 +36,7 @@ log "记录解析后的依赖版本"
 mvn -B -q -Dstyle.color=never dependency:list -DincludeScope=runtime -DoutputFile="$PWD/$OUT/dependencies.txt" >/dev/null
 sed -i.bak -E 's/ -- module .*//' "$OUT/dependencies.txt" && rm -f "$OUT/dependencies.txt.bak"
 
-write_environment "$OUT/environment.txt" "maven: $(mvn -v | head -1 | awk '{print $3}')"
+write_environment "$OUT/environment.txt" "maven: $(mvn -v | sed -n 1p | awk '{print $3}')"
 normalize_paths <"$OUT/maven-test.log" >"$OUT/maven-test.log.tmp" && mv "$OUT/maven-test.log.tmp" "$OUT/maven-test.log"
 
 # 断言

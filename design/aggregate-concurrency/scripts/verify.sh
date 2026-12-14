@@ -8,7 +8,7 @@ DRIVER=$(maven_jar "$MYSQL_JDBC_JAR_COORD")
 CID=$(mysql_up csl-aggregate)
 log "运行 3 轮（约 10 秒）"
 java_in_network "$CID" -cp "/cache/m2/$(basename "$DRIVER")" src/Oversell.java 2>&1 | grep -v '^WARN' >"$OUT/oversell.txt"
-write_environment "$OUT/environment.txt" "mysql: 8.4.11（shared/docker/mysql84，2 CPU、1 GB）" "jdk_in_container: $(docker run --rm "$JDK_IMAGE" java -version 2>&1 | head -1)" "mysql_connector_java: 8.0.27"
+write_environment "$OUT/environment.txt" "mysql: 8.4.11（shared/docker/mysql84，2 CPU、1 GB）" "jdk_in_container: $(docker run --rm "$JDK_IMAGE" java -version 2>&1 | sed -n 1p)" "mysql_connector_java: 8.0.27"
 python3 - "$OUT/oversell.txt" <<'PY'
 import re, sys
 t = open(sys.argv[1], encoding="utf-8").read()

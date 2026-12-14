@@ -19,7 +19,7 @@ mvn -B -q -Dstyle.color=never test >"$OUT/maven-test.log" 2>&1 || { cat "$OUT/ma
 python3 ../../shared/scripts/surefire-summary.py target/surefire-reports "$OUT/test-results.txt"
 python3 scripts/trace.py "$OUT/test-results.txt" "$OUT/traceability.tsv"
 
-write_environment "$OUT/environment.txt" "maven: $(mvn -v | head -1 | awk '{print $3}')" "junit: 5.13.4"
+write_environment "$OUT/environment.txt" "maven: $(mvn -v | sed -n 1p | awk '{print $3}')" "junit: 5.13.4"
 for f in "$OUT"/maven-test*.log; do normalize_paths <"$f" >"$f.tmp" && mv "$f.tmp" "$f"; done
 
 expect_line "$OUT/test-results-draft.txt" "tests=12 failures=3" "初稿模型 12 个用例失败 3 个"

@@ -11,7 +11,7 @@ J25="eclipse-temurin:25-jdk@sha256:97014c4b396021f9ddb7d592a7dbedb0c4e4215c29e03
 J26="eclipse-temurin:26-jdk@sha256:c7a2be9d6fbbc4984b855cee02359b0e808f0ab5bcbede818970417e2407ab64"
 for jdk in 25 26; do
   img=$([ $jdk = 25 ] && echo "$J25" || echo "$J26")
-  docker run --rm "$img" sh -c 'java -version 2>&1 | head -1; java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -E " (UseCompactObjectHeaders|UseCompressedClassPointers|ObjectAlignmentInBytes) "' >"$OUT/jdk$jdk-flags.txt"
+  docker run --rm "$img" sh -c 'java -version 2>&1 | sed -n 1p; java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -E " (UseCompactObjectHeaders|UseCompressedClassPointers|ObjectAlignmentInBytes) "' >"$OUT/jdk$jdk-flags.txt"
   for mode in off on; do
     flag=$([ $mode = on ] && echo "-XX:+UseCompactObjectHeaders" || echo "-XX:-UseCompactObjectHeaders")
     docker run --rm -v "$PWD:/w" -w /w "$img" java -XX:+UseSerialGC -Xmx2g -Xlog:disable -Xlog:all=error "$flag" src/ObjectSizes.java 2>/dev/null >"$OUT/jdk$jdk-$mode.tsv"

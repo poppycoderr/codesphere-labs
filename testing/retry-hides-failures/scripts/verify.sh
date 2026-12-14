@@ -26,7 +26,7 @@ run "$OUT/rerun-2-fail-on-flake.txt" -Dsurefire.rerunFailingTestsCount=2 -Dsuref
 run "$OUT/order-together.txt" -Dsuite=labs.InventoryTest -Dsurefire.rerunFailingTestsCount=2
 run "$OUT/order-alone.txt" "-Dsuite=labs.InventoryTest#b_firstDelivery"
 docker run --rm -v "$PWD:/w" -w /w "$MVN" java src/RetryOdds.java >"$OUT/retry-odds.tsv"
-write_environment "$OUT/environment.txt" "maven_image: $MVN" "container_java: $(docker run --rm "$MVN" java -version 2>&1 | head -1)" "junit-jupiter: 6.1.3" "maven-surefire-plugin: 3.6.0"
+write_environment "$OUT/environment.txt" "maven_image: $MVN" "container_java: $(docker run --rm "$MVN" java -version 2>&1 | sed -n 1p)" "junit-jupiter: 6.1.3" "maven-surefire-plugin: 3.6.0"
 for x in no-rerun rerun-2 rerun-2-report rerun-2-fail-on-flake order-together order-alone; do echo "== $x" >&2; cat "$OUT/$x.txt" >&2; done
 
 expect_line "$OUT/no-rerun.txt" "maven_exit_code=1" "不重跑：构建失败"

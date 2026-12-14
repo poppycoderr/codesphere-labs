@@ -25,7 +25,7 @@ mvn_in -Dsuite=labs.MissingRequirementTest clean test >build/missing.log 2>&1
 code=$?
 set -e
 { echo "maven_exit_code=$code"; grep -E "Tests run:|Expected java.lang|BUILD" build/missing.log | sed -E 's/, Time elapsed: [0-9.]+ s//; s/ -- Time elapsed: [0-9.]+ s//' | sort -u; } >"$OUT/missing-requirement.txt"
-write_environment "$OUT/environment.txt" "maven_image: $MVN" "container_java: $(docker run --rm "$MVN" java -version 2>&1 | head -1)" \
+write_environment "$OUT/environment.txt" "maven_image: $MVN" "container_java: $(docker run --rm "$MVN" java -version 2>&1 | sed -n 1p)" \
   "junit-jupiter: 6.1.3" "jacoco: 0.8.15" "pitest: 1.30.0" "pitest-junit5-plugin: 1.2.3" "maven-surefire-plugin: 3.6.0"
 cat "$OUT/summary.tsv" "$OUT/missing-requirement.txt" >&2
 

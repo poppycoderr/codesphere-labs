@@ -17,7 +17,7 @@ python3 ../../shared/scripts/surefire-summary.py target/surefire-reports "$OUT/t
 sort target/facts.tsv >"$OUT/facts.tsv"
 mvn -B -q -Dstyle.color=never dependency:list -DoutputFile="$PWD/$OUT/dependencies.txt" >/dev/null
 sed -i.bak -E 's/ -- module .*//' "$OUT/dependencies.txt" && rm -f "$OUT/dependencies.txt.bak"
-write_environment "$OUT/environment.txt" "maven: $(mvn -v | head -1 | awk '{print $3}')"
+write_environment "$OUT/environment.txt" "maven: $(mvn -v | sed -n 1p | awk '{print $3}')"
 normalize_paths <"$OUT/maven-test.log" >"$OUT/maven-test.log.tmp" && mv "$OUT/maven-test.log.tmp" "$OUT/maven-test.log"
 
 expect_line "$OUT/test-results.txt" "tests=7 failures=0" "7 个测试全部通过"

@@ -19,7 +19,7 @@ docker compose -f compose.yaml up -d --wait >&2
 CID=$(docker compose -f compose.yaml ps -q kafka)
 docker run --rm --network "container:$CID" -v "$PWD:/w" -w /w "$JDK_IMAGE" \
   java -cp "$(ls build/lib/*.jar | sed 's#^#/w/#' | tr '\n' ':')" src/KafkaSlice.java >"$OUT/kafka-slice.txt" 2>&1
-write_environment "$OUT/environment.txt" "kafka_broker: apache/kafka:4.3.1" "jdk_in_container: $(docker run --rm "$JDK_IMAGE" java -version 2>&1 | head -1)"
+write_environment "$OUT/environment.txt" "kafka_broker: apache/kafka:4.3.1" "jdk_in_container: $(docker run --rm "$JDK_IMAGE" java -version 2>&1 | sed -n 1p)"
 
 expect_line "$OUT/stream-slice.txt" "只组装流水线、还没调用终止操作：filter 执行 0 次，map 执行 0 次" "Stream：终止操作前什么都不执行"
 expect_line "$OUT/stream-slice.txt" "findFirst() 之后：结果 70，filter 执行 7 次，map 执行 1 次" "Stream：findFirst 只过滤 7 个元素"

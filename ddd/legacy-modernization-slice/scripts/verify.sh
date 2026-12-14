@@ -17,7 +17,7 @@ python3 ../../shared/scripts/surefire-summary.py target/surefire-reports "$OUT/t
 sort target/facts.tsv >"$OUT/facts.tsv"
 { head -1 src/test/resources/approved-refunds.tsv; grep '^E' src/test/resources/approved-refunds.tsv; } >"$OUT/approved-edge-cases.tsv"
 shasum -a 256 src/test/resources/approved-refunds.tsv | awk '{print "approved-refunds.tsv sha256=" $1}' >"$OUT/approved-digest.txt"
-write_environment "$OUT/environment.txt" "maven: $(mvn -v | head -1 | awk '{print $3}')" "junit: 5.13.4"
+write_environment "$OUT/environment.txt" "maven: $(mvn -v | sed -n 1p | awk '{print $3}')" "junit: 5.13.4"
 normalize_paths <"$OUT/maven-test.log" >"$OUT/maven-test.log.tmp" && mv "$OUT/maven-test.log.tmp" "$OUT/maven-test.log"
 
 expect_line "$OUT/test-results.txt" "tests=3 failures=0" "3 个测试全部通过"

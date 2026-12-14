@@ -43,7 +43,7 @@ o "pcap.rst" "服务端发出的 RST：9001（未读就关）$(cnt 9001 'tcp[13]
 o "pcap.fin" "服务端发出的 FIN：9001 $(cnt 9001 'tcp[13] & 1 != 0') 个，9002 $(cnt 9002 'tcp[13] & 1 != 0') 个，9003 $(cnt 9003 'tcp[13] & 1 != 0') 个"
 o "pcap.filter" "端口 9002 上服务端发出的报文：tcp[13] & 18 != 0（SYN 或 ACK 任一置位）匹配 $(cnt 9002 'tcp[13] & 18 != 0') 个，tcp[13] & 18 == 18（SYN 与 ACK 都置位）匹配 $(cnt 9002 'tcp[13] & 18 == 18') 个，tcp[tcpflags] == tcp-syn|tcp-ack 匹配 $(cnt 9002 'tcp[tcpflags] == tcp-syn|tcp-ack') 个"
 c "tcpdump -n -r /tmp/all.pcap 'host 172.31.10.10 and (port 9001 or port 9003 or port 9004 or port 9005)' 2>/dev/null" | sed -E 's/^[0-9:.]+ //' >"$OUT/tcpdump.txt"
-write_environment "$OUT/environment.txt" "netshoot: v0.16（固定 digest，python3 $(c 'python3 --version 2>&1 | cut -d" " -f2')，$(c 'tcpdump --version 2>&1 | head -1')）" "kernel: $(c 'uname -r')"
+write_environment "$OUT/environment.txt" "netshoot: v0.16（固定 digest，python3 $(c 'python3 --version 2>&1 | cut -d" " -f2')，$(c 'tcpdump --version 2>&1 | sed -n 1p')）" "kernel: $(c 'uname -r')"
 cat "$f" >&2
 # 错误码与报文计数是确定的，抓包明细另存
 diff - "$f" <<'EXPECTED' || fail "输出与预期不一致"
