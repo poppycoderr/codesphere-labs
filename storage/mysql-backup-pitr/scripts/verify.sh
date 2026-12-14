@@ -49,6 +49,9 @@ echo "FLUSH BINARY LOGS;" | on source
 ev normal_writes_committed "orders 1001..1200"
 
 log "t2—t3：合法写入 1,201—1,250（每单间隔 20ms）进行中，另一个会话误删 order_items"
+# 从某一秒的开头起写：误删大约落在这一秒的 0.6 秒处，同一秒内它之后还有合法写入（按秒截断分不开它们）。
+# 不对齐时误删可能落在一秒的末尾，同一秒内它之后没有订单
+python3 -c 'import time; time.sleep(1.05 - time.time() % 1)'
 ( echo "CALL shop.place_orders(1201, 1250, 0.02);" | on source ) &
 BG=$!
 sleep 0.5
