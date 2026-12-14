@@ -26,7 +26,12 @@ public class LsmLab {
     static long sst(RocksDB db) throws Exception { return Long.parseLong(db.getProperty("rocksdb.total-sst-files-size")); }
     static void settle(RocksDB db) throws Exception {
         try (FlushOptions fo = new FlushOptions().setWaitForFlush(true)) { db.flush(fo); }
-        while (Long.parseLong(db.getProperty("rocksdb.compaction-pending")) > 0 || Long.parseLong(db.getProperty("rocksdb.num-running-compactions")) > 0) Thread.sleep(100);
+        // 后台压实出错（例如磁盘写满）时 compaction-pending 一直大于 0：最多等 5 分钟，超时报出 RocksDB 的后台错误数
+        long deadline = System.nanoTime() + 300_000_000_000L;
+        while (Long.parseLong(db.getProperty("rocksdb.compaction-pending")) > 0 || Long.parseLong(db.getProperty("rocksdb.num-running-compactions")) > 0) {
+            if (System.nanoTime() > deadline) throw new IllegalStateException("压实 5 分钟没有结束，background-errors=" + db.getProperty("rocksdb.background-errors"));
+            Thread.sleep(100);
+        }
     }
     static String mb(long bytes) { return String.format("%.0f MB", bytes / 1048576.0); }
 

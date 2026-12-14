@@ -11,7 +11,7 @@ J25="eclipse-temurin@sha256:8c0a84ea11c8f6ed52600fc19f1040121f2a162998e9f50a5fae
 COORD="org.rocksdb:rocksdbjni:11.1.2"
 JAR="/cache/m2/$(basename "$(maven_jar "$COORD")")"
 f="$OUT/output.tsv"
-docker run --rm -v "$PWD:/w" -v "$LABS_CACHE:/cache" -w /w "$J25" java --enable-native-access=ALL-UNNAMED -cp "$JAR" src/LsmLab.java 2>/dev/null >"$f"
+docker run --rm -v "$PWD:/w" -v "$LABS_CACHE:/cache" -w /w "$J25" java --enable-native-access=ALL-UNNAMED -cp "$JAR" src/LsmLab.java 2>"$OUT/stderr.log" >"$f" || { df -h / >&2; tail -20 "$OUT/stderr.log" >&2; fail "LsmLab 异常退出"; }
 write_environment "$OUT/environment.txt" "jdk25_image: $J25" "library: $COORD"
 cat "$f" >&2
 val() { awk -F'\t' -v k="$1" '$1==k {print $2}' "$f"; }
