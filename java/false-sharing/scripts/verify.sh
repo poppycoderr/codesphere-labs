@@ -14,7 +14,7 @@ docker run --rm -v "$PWD:/w" -w /w "$J25" java $EXPORT -XX:-RestrictContended sr
 # 不加 -XX:-RestrictContended：应用类上的 @Contended 被忽略，只看字段布局
 docker run --rm -v "$PWD:/w" -w /w "$J25" java $EXPORT src/FalseSharingLab.java layout 2>/dev/null | grep '^layout' >"$OUT/layout-default.tsv"
 docker run --rm "$J25" sh -c 'echo "getconf LEVEL1_DCACHE_LINESIZE: $(getconf LEVEL1_DCACHE_LINESIZE)"; java -XX:+PrintFlagsFinal -version 2>/dev/null | grep -E "ContendedPaddingWidth|RestrictContended|EnableContended"' >"$OUT/cache-line.txt"
-write_environment "$OUT/environment.txt" "jdk25_image: $J25" "host_cpu: $(sysctl -n machdep.cpu.brand_string 2>/dev/null || echo unknown)" "host_cache_line: $(sysctl -n hw.cachelinesize 2>/dev/null || echo unknown)"
+write_environment "$OUT/environment.txt" "jdk25_image: $J25" "host_cpu: $(sysctl -n machdep.cpu.brand_string 2>/dev/null || sed -n 's/^model name[[:space:]]*: //p' /proc/cpuinfo 2>/dev/null | head -1)" "host_cache_line: $(sysctl -n hw.cachelinesize 2>/dev/null || echo unknown)"
 cat "$f" "$OUT/layout-default.tsv" "$OUT/cache-line.txt" >&2
 
 val() { awk -F'\t' -v k="$1" '$1==k {print $2}' "$f"; }
@@ -33,6 +33,7 @@ le "$(val write.padded120)" "$(awk -v s="$solo" 'BEGIN{print s*2}')" "两侧各 
 ge "$(val array.neighbors)" "$(awk -v s="$(val array.32_apart)" 'BEGIN{print s*3}')" "数组相邻元素比相隔 32 个元素慢 3 倍以上"
 [ "$(val scan.128_bytes_apart)" = "0/16" ] || fail "相距 128 字节的元素不应互相拖慢"
 log "通过：相距 128 字节的 16 对元素都没有互相拖慢"
-ge "$(val read.next_to_writer)" "$(awk -v s="$(val read.contended_writer)" 'BEGIN{print s*1.5}')" "只读线程在写者旁边慢 1.5 倍以上"
+# 只读线程会不会被拖慢随机器变化：本机每次慢 3 倍多，GitHub Actions 的 x86 虚拟机上 5 次里 3 次没有变慢。只记录，不作为通过条件
+log "记录：只读线程在写者旁边 $(val read.next_to_writer) ns，写者用 @Contended 隔开时 $(val read.contended_writer) ns"
 le "$(val plain.adjacent)" 0.1 "普通字段的自增循环每次不到 0.1 纳秒：循环被合并"
 log "全部通过，输出在 $OUT"
