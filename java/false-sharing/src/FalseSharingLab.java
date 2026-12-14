@@ -148,13 +148,8 @@ public class FalseSharingLab {
         Runnable readAdj = () -> { long s = 0; for (long i = 0; i < OPS; i++) s += (long) AB.getVolatile(ro); sink[0] = s; };
         Runnable readAnn = () -> { long s = 0; for (long i = 0; i < OPS; i++) s += (long) CB.getVolatile(roAnn); sink[1] = s; };
         double readAlone = solo(readAdj);
-        // 两个线程可能被调度到同一物理核的两个超线程上，它们共用 L1，缓存行不用在核之间转移，读者不会变慢。
-        // 测 3 轮取读者最慢的一轮，对照组取同样的轮数中最慢的一轮
-        double tr = 0, tc = 0;
-        for (int round = 0; round < 3; round++) {
-            tr = Math.max(tr, readerTime(readAdj, inc(AA, ro))[0]);
-            tc = Math.max(tc, readerTime(readAnn, inc(CA, roAnn))[0]);
-        }
+        double tr = readerTime(readAdj, inc(AA, ro))[0];
+        double tc = readerTime(readAnn, inc(CA, roAnn))[0];
         out("read.alone", fmt(readAlone));
         out("read.next_to_writer", fmt(tr));
         out("read.contended_writer", fmt(tc));
@@ -169,14 +164,18 @@ public class FalseSharingLab {
         out("plain.values", "a=" + plain.a + " b=" + plain.b);
     }
 
-    /** 只统计第一个线程（读者）的耗时；写者一直写到读者结束 */
+    /**
+     * 只统计读者的耗时。读者一轮只要几十毫秒，比新线程被调度上 CPU 的延迟还短：
+     * 读者要等写者真正开始写才计时，否则取最快一轮时量到的是写者还没开始的那一轮。写者的循环远长于读者，会一直写到读者结束
+     */
     static double[] readerTime(Runnable reader, Runnable writerOnce) throws Exception {
         double best = Double.MAX_VALUE;
         for (int round = 0; round < 5; round++) {
             CountDownLatch go = new CountDownLatch(1);
             long[] t = new long[1];
-            Thread w = new Thread(() -> { await(go); writerOnce.run(); });
-            Thread r = new Thread(() -> { await(go); long s = System.nanoTime(); reader.run(); t[0] = System.nanoTime() - s; });
+            CountDownLatch writing = new CountDownLatch(1);
+            Thread w = new Thread(() -> { await(go); writing.countDown(); writerOnce.run(); });
+            Thread r = new Thread(() -> { await(go); await(writing); long s = System.nanoTime(); reader.run(); t[0] = System.nanoTime() - s; });
             w.start(); r.start(); go.countDown(); r.join(); w.join();
             best = Math.min(best, t[0] / (double) OPS);
         }
