@@ -43,11 +43,13 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-          cache: maven
-      # 按批缓存下载的 jar 与 Maven 仓库：几十个作业同时下载，Maven Central 会返回 429
+      # 按批缓存下载的 jar 与 Maven 仓库：几十个作业同时下载，Maven Central 会返回 429。
+      # 不用 setup-java 的 Maven 缓存：所有批共用一个键，只有最先结束的那批的 ~/.m2 被保存，其余批每次都重新下载
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .cache
+          path: |
+            .cache
+            ~/.m2/repository
           key: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-${{ github.run_id }}
           restore-keys: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-
       - run: shared/scripts/run-batch.sh ${{ matrix.exps }}
@@ -58,7 +60,9 @@ jobs:
       - if: always()
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .cache
+          path: |
+            .cache
+            ~/.m2/repository
           key: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-${{ github.run_id }}
       - if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
