@@ -30,7 +30,8 @@ solo=$(val write.solo)
 ge "$(val ratio.adjacent_vs_contended)" 3 "相邻字段比 @Contended 慢 3 倍以上"
 le "$(val write.contended)" "$(awk -v s="$solo" 'BEGIN{print s*2}')" "@Contended 的两线程耗时不超过单线程的 2 倍"
 le "$(val write.padded120)" "$(awk -v s="$solo" 'BEGIN{print s*2}')" "两侧各 120 字节填充的两线程耗时不超过单线程的 2 倍"
-ge "$(val array.neighbors)" "$(awk -v s="$(val array.32_apart)" 'BEGIN{print s*3}')" "数组相邻元素比相隔 32 个元素慢 3 倍以上"
+# 本机约 9 倍；GitHub Actions 上相隔 32 个元素的基线有时偏高（1.82—4.68 ns），相邻元素仍慢 2.8 倍以上
+ge "$(val array.neighbors)" "$(awk -v s="$(val array.32_apart)" 'BEGIN{print s*2}')" "数组相邻元素比相隔 32 个元素慢 2 倍以上"
 [ "$(val scan.128_bytes_apart)" = "0/16" ] || fail "相距 128 字节的元素不应互相拖慢"
 log "通过：相距 128 字节的 16 对元素都没有互相拖慢"
 # 只读线程会不会被拖慢随机器变化：本机每次慢 3 倍多，GitHub Actions 的 x86 虚拟机上 5 次里 3 次没有变慢。只记录，不作为通过条件
