@@ -5,6 +5,8 @@ set -uo pipefail
 cd "$(dirname "$0")/../.."
 summary="${GITHUB_STEP_SUMMARY:-/dev/null}"
 failed=(); skipped=()
+# 单个实验的时间上限：卡住的实验按超时失败，不拖到整批作业的上限
+limit="${LABS_EXPERIMENT_TIMEOUT:-60m}"
 echo "| 实验 | 结果 | 耗时 |" >>"$summary"
 echo "|---|---|---|" >>"$summary"
 for exp in "$@"; do
@@ -21,17 +23,18 @@ for exp in "$@"; do
   find .cache "$HOME/.m2/repository" \( -name '*.lastUpdated' -o -name 'resolver-status.properties' \) -delete 2>/dev/null || true
   skipfile=$(mktemp); export LABS_SKIP_FILE="$skipfile"
   runlog=$(mktemp)
-  make verify EXP="$exp" 2>&1 | tee "$runlog"; rc=${PIPESTATUS[0]}
+  timeout -k 60 "$limit" make verify EXP="$exp" 2>&1 | tee "$runlog"; rc=${PIPESTATUS[0]}
   # Maven Central 对共享 CI 出口限流（429）时，失败与实验无关：等一分钟、清掉失败标记后只重跑一次
   if [ "$rc" -ne 0 ] && [ ! -s "$skipfile" ] && grep -qE 'status code: 429|error: 429|Too Many Requests' "$runlog"; then
     echo "::warning title=429 后重跑::$exp"
     if sudo -n true 2>/dev/null; then sudo chown -R "$(id -u):$(id -g)" "$exp" .cache 2>/dev/null || true; fi
     make clean EXP="$exp" >/dev/null 2>&1 || true
     sleep 60; find .cache "$HOME/.m2/repository" \( -name '*.lastUpdated' -o -name 'resolver-status.properties' \) -delete 2>/dev/null || true
-    make verify EXP="$exp" 2>&1 | tee "$runlog"; rc=${PIPESTATUS[0]}
+    timeout -k 60 "$limit" make verify EXP="$exp" 2>&1 | tee "$runlog"; rc=${PIPESTATUS[0]}
   fi
   rm -f "$runlog"
   if [ "$rc" -eq 0 ]; then result="通过"
+  elif [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ]; then result="**超时**（${limit}）"; failed+=("$exp")
   elif [ -s "$skipfile" ]; then result="跳过：$(cat "$skipfile")"; skipped+=("$exp")
   else result="**失败**"; failed+=("$exp"); fi
   rm -f "$skipfile"; unset LABS_SKIP_FILE
