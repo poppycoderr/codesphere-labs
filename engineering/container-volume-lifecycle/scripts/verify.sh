@@ -60,7 +60,7 @@ new=$(docker exec csl-cvl-n2 mysql -h 127.0.0.1 -uroot -panother_example_passwor
 o "named" "命名卷：删掉容器重建后第 2 行还在=$( [ "$(q csl-cvl-n2 example_password 'SELECT COUNT(*) FROM labs.seed WHERE id = 2')" = 1 ] && echo true || echo false)"
 o "init.password" "在已有数据的卷上把 MYSQL_ROOT_PASSWORD 改成新值再启动：旧密码能登录=${old}，新密码能登录=$new"
 o "init.scripts" "首次启动（空数据目录）时日志里 initdb 执行记录 ${first_init} 次；第二次启动时初始化脚本没有再执行：seed 表里 from-initdb 只有 $(q csl-cvl-n2 example_password "SELECT COUNT(*) FROM labs.seed WHERE note = 'from-initdb'") 行；日志里出现 initdb 执行记录 $(docker logs csl-cvl-n2 2>&1 | grep -c 'running /docker-entrypoint-initdb.d' || true) 次"
-docker logs csl-cvl-n2 2>&1 | grep -iE "initdb|Database files are|Initializ" | sed -E 's/^[0-9T:.Z-]+ //' | head -5 >"$OUT/second-start.log"
+docker logs csl-cvl-n2 2>&1 | grep -iE "initdb|Database files are|Initializ" | sed -E 's/^[0-9T:.Z-]+ //' | sed -n 1,5p >"$OUT/second-start.log"
 docker rm -f csl-cvl-n2 >/dev/null
 
 # 四、挂载到镜像里已有内容的目录

@@ -20,7 +20,7 @@ for v in 21 25; do
   run -XX:CompileCommand=quiet -XX:CompileCommand=dontinline,Escape::consume -cp build/classes Escape call
   run -Xint -cp build/classes Escape local
 done
-{ d "$J21" java -version 2>&1 | head -2 | tail -1; d "$J25" java -version 2>&1 | head -2 | tail -1; } >"$OUT/jdk-versions.txt"
+{ d "$J21" java -version 2>&1 | sed -n 2p; d "$J25" java -version 2>&1 | sed -n 2p; } >"$OUT/jdk-versions.txt"
 write_environment "$OUT/environment.txt" "jdk21_image: $J21" "jdk25_image: $J25" "container: 2 CPU"
 median() { grep "^jdk$1\." "$f" | grep -F "$2" | sed -E 's/.*最后 10 批中位数 ([0-9.]+) 字节.*/\1/'; }
 check() {

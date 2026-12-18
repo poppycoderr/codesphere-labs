@@ -21,7 +21,7 @@ sed -i.bak -E 's/ -- module .*//' "$OUT/dependencies.txt" && rm -f "$OUT/depende
 write_environment "$OUT/environment.txt" "maven: $(mvn -v | sed -n 1p | awk '{print $3}')"
 normalize_paths <"$OUT/maven-test.log" >"$OUT/maven-test.log.tmp" && mv "$OUT/maven-test.log.tmp" "$OUT/maven-test.log"
 
-grep -E "TransactionSynchronization|通知组织者失败" "$OUT/maven-test.log" | head -3 \
+grep -E "TransactionSynchronization|通知组织者失败" "$OUT/maven-test.log" | sed -n 1,3p \
   | sed -E 's/^[A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4} [0-9:]+ [AP]M /<timestamp> /' >"$OUT/after-commit-log.txt" || true
 
 expect_line "$OUT/test-results.txt" "tests=7 failures=0" "7 个测试全部通过"

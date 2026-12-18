@@ -13,7 +13,7 @@ docker compose run --rm -T client >"$OUT/results.json" 2>build/client.log
 docker compose logs --no-color >build/services.log
 docker compose config --images >"$OUT/images.txt"
 # 版本从容器内的程序本身读取，与 digest 一起归档
-{ docker compose exec -T nginx nginx -v 2>&1; docker compose exec -T tcp haproxy -v 2>&1 | head -1
+{ docker compose exec -T nginx nginx -v 2>&1; docker compose exec -T tcp haproxy -v 2>&1 | sed -n 1p
   docker compose exec -T cache /coredns -version 2>&1 | sed -n 1p
   docker compose exec -T good python3 --version 2>&1; } >"$OUT/versions.txt"
 expect_regex "$OUT/versions.txt" 'nginx/1\.30\.0'
