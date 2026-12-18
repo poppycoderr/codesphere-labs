@@ -51,7 +51,10 @@ jobs:
             .cache
             ~/.m2/repository
           key: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-${{ github.run_id }}
-          restore-keys: labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-
+          # 每周跑一次，而 GitHub 会清掉 7 天没用过的缓存：本批的缓存不在时，退而用最近一次 verify 的缓存（多数 jar 相同）
+          restore-keys: |
+            labs-cache-${{ github.workflow }}-${{ strategy.job-index }}-
+            labs-cache-verify-
       - run: shared/scripts/run-batch.sh ${{ matrix.exps }}
         env:
           # Central 返回 429 时 Maven 自己按退避重试（默认 3 次、间隔 5 秒，几十个作业同时下载时不够）
