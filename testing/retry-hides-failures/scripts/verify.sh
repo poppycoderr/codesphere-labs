@@ -16,6 +16,8 @@ run() {
   docker run --rm -v "$PWD:/w" -v "$LABS_CACHE/m2repo:/root/.m2" -w /w "$MVN" mvn -B -Dstyle.color=never "$@" clean test >build/last.log 2>&1
   local code=$?
   set -e
+  # mvn 的输出只留在 build/last.log：一个测试都没跑（例如依赖下载失败）时把日志尾部打出来，否则脚本在下面的 grep 处无声退出
+  grep -q "Tests run:" build/last.log || { tail -30 build/last.log >&2; fail "mvn 没有运行测试（${*}）"; }
   { echo "maven_exit_code=$code"
     grep -E "Tests run:|BUILD|Flakes:|  Run [0-9]+:|failOnFlakeCount" build/last.log | sed -E 's/, Time elapsed: [0-9.]+ s//; s/^\[ERROR\] Failed to execute goal [^:]+:[^:]+:[^:]+:test \(default-test\) on project [^:]+: /[ERROR] /; s/ -> \[Help 1\]//'; } >"$out"
 }
