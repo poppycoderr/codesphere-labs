@@ -118,7 +118,9 @@ for k in ("0", "1", "all"):
 assert a["acks-latency-all"]["avg"] > a["acks-latency-1"]["avg"] >= a["acks-latency-0"]["avg"], a
 p = open(parts, encoding="utf-8").read()
 secs = {k: float(s) for k, s in re.findall(r"^(\S+)\t.*?(?:最后一条|6 个消费者：) ?([\d.]+) 秒", p, re.M)}
-assert secs["parallel.par-1"] > 4 * secs["parallel.par-6"], secs
+# 计时是边生产边消费：6 个分区时还受生产速度限制（归档 1.2 秒，GitHub Actions 上 2.1 秒），倍数只断言 2.5 倍以上；
+# 并行度本身由下一条「真正处理过消息的消费者」个数断言
+assert secs["parallel.par-1"] > 2.5 * secs["parallel.par-6"], secs
 assert "真正处理过消息的消费者 1 个" in p and "真正处理过消息的消费者 6 个" in p
 assert secs["skew.hot-6"] > 4.5 and secs["skew.hot-6"] > 2 * secs["skew.even-6"], secs
 lines += p.strip().splitlines()
