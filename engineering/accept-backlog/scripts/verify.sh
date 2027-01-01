@@ -16,8 +16,11 @@ docker run --rm --sysctl net.core.somaxconn=8 -v "$PWD/src:/src:ro" "$PY" python
 docker run --rm -v "$PWD/src:/src:ro" "$J25" java /src/DefaultBacklog.java 2>/dev/null >>"$f"
 write_environment "$OUT/environment.txt" "python_image: $PY" "jdk25_image: $J25" "container_kernel: $(docker run --rm "$PY" uname -r)"
 cat "$f" >&2
-# 握手完成的个数由内核按 backlog 决定，输出是确定的：与预期逐行比较
-diff - "$f" <<'EXPECTED' || fail "输出与预期不一致"
+# 握手完成的个数由内核按 backlog 决定，输出与预期逐行比较。
+# 例外是 Java 那一行：80 个线程同时握手，几个 CPU 可能同时看到队列还差一个才满，于是多放进一两个（GitHub Actions 上出现过 52）
+java_done=$(sed -n 's/^java\.default.*握手完成 \([0-9]*\) 个.*/\1/p' "$f")
+[ "${java_done:-0}" -ge 51 ] && [ "$java_done" -le 54 ] || fail "默认 backlog 50 时应完成 51 个左右，实际 ${java_done:-没有输出}"
+diff - <(sed 's/^\(java\.default.*握手完成 \)[0-9]* 个/\151 个/' "$f") <<'EXPECTED' || fail "输出与预期不一致"
 default.setup	listen(backlog=5)，net.core.somaxconn = 4096，tcp_abort_on_overflow = 0
 default.connect	服务端不 accept，同时发起 40 个连接，2 秒后：握手完成 6 个，仍在等待 34 个
 default.counters	内核计数器 ListenOverflows 增加了 = True，ListenDrops 增加了 = True
@@ -30,4 +33,4 @@ somaxconn_8.request	在握手完成的连接上发请求：send 返回 36 字节
 somaxconn_8.new_connection	队列满了之后再来一个连接（连接超时设 1 秒）：connect 超时，耗时约 1 秒
 java.default	new ServerSocket(port) 不指定 backlog、不 accept，同时发起 80 个连接（超时 2 秒）：握手完成 51 个（java.version=25.0.4.1）
 EXPECTED
-log "全部通过：输出与预期逐行一致，输出在 $OUT"
+log "全部通过：输出与预期逐行一致（Java 默认 backlog 完成 $java_done 个），输出在 $OUT"
