@@ -97,9 +97,16 @@ k delete pod oom fits --wait=false >/dev/null
 # 7. 临时存储超限：kubelet 驱逐整个 Pod，Pod 进入 Failed，不会原地重启
 t=$(now)
 pod disk busybox '["sh","-c","dd if=/dev/zero of=/tmp/fill bs=1M count=200 && echo written && sleep 3600"]' --lim ephemeral-storage=100Mi
+k wait --for=jsonpath='{.status.phase}'=Running pod/disk --timeout=60s >/dev/null
+uid=$(k get pod disk -o jsonpath='{.metadata.uid}'); node=$(k get pod disk -o jsonpath='{.spec.nodeName}')
+running() { docker exec "$node" crictl ps -q --label "io.kubernetes.pod.uid=$uid" | grep -c . || true; }
+before=$(running)
 until [ "$(k get pod disk -o jsonpath='{.status.phase}')" = Failed ]; do sleep 1; done
 out evict.disk "创建后 $(since "$t") 秒：$(k get pod disk -o jsonpath='{.status.phase} {.status.reason}：{.status.message}')"
 out evict.restart "被驱逐的 Pod 重启次数：$(k get pod disk -o jsonpath='{.status.containerStatuses[0].restartCount}')，容器退出码：$(k get pod disk -o jsonpath='{.status.containerStatuses[0].state.terminated.exitCode}')"
+# kubelet 找不到已经回收的容器时，把状态写成 ContainerStatusUnknown 并把重启次数加 1，容器并没有再启动。所以直接在节点上看有没有运行中的容器
+sleep 10
+out evict.stays "节点上运行中的容器：驱逐前 $before 个，驱逐 10 秒后 $(running) 个；Pod $(k get pod disk -o jsonpath='{.status.phase}')，容器结束原因 $(k get pod disk -o jsonpath='{.status.containerStatuses[0].state.terminated.reason}')"
 
 k version -o json | python3 -c 'import json,sys; v=json.load(sys.stdin); print("kubernetes_server:", v["serverVersion"]["gitVersion"])' >"$OUT/cluster-version.txt"
 "$(kind_bin)" version >>"$OUT/cluster-version.txt"
@@ -116,7 +123,8 @@ expect_line "$f" "qos.besteffort	QoS BestEffort，oom_score_adj=1000" "BestEffor
 expect_regex "$f" "^oom\.state	.*上一次退出：OOMKilled 退出码 137$" "超过内存 limit 被 OOMKilled，退出码 137"
 expect_regex "$f" "^oom\.fits	.*Running，重启 0 次$" "limit 足够时正常运行"
 expect_regex "$f" "^evict\.disk	.*Failed Evicted：Pod ephemeral local storage usage exceeds the total limit of containers 100Mi" "临时存储超限：整个 Pod 被驱逐"
-expect_regex "$f" "^evict\.restart	被驱逐的 Pod 重启次数：0" "被驱逐的 Pod 不会原地重启"
+expect_regex "$f" "^evict\.restart	被驱逐的 Pod 重启次数：[01]，容器退出码：137$" "容器以 137 退出"
+expect_regex "$f" "^evict\.stays	节点上运行中的容器：驱逐前 1 个，驱逐 10 秒后 0 个；Pod Failed，容器结束原因 (Error|ContainerStatusUnknown)$" "被驱逐的 Pod 不会原地重启"
 python3 - "$f" <<'PY'
 import re, sys
 t = open(sys.argv[1], encoding="utf-8").read()
