@@ -30,10 +30,10 @@
 
 实验文档和验证记录使用中文，与 codesphere 保持一致；代码标识符、提交信息使用英文。
 
-<!-- shared-agent-rules:start v1 — 本段在 codesphere、codesphere-labs、domain-driven-kit、grounded-access 中按语言保持一致 -->
+<!-- shared-agent-rules:start v1 — 本段在 codesphere、codesphere-labs、domain-driven-kit 中按语言保持一致 -->
 ## 共享规则
 
-以下规则由作者的四个仓库共用：codesphere、codesphere-labs、domain-driven-kit、grounded-access。本文件中的项目专属章节是对它的补充；两者冲突时，以项目专属章节为准。
+以下规则由作者的三个仓库共用：codesphere、codesphere-labs、domain-driven-kit。本文件中的项目专属章节是对它的补充；两者冲突时，以项目专属章节为准。
 
 ### 交流语言
 
@@ -72,9 +72,10 @@
 每个仓库属于以下两种模式之一，由项目专属章节说明。
 
 - **直接提交模式**（codesphere、codesphere-labs）：直接提交到默认分支，不建功能分支，不开 PR。
-- **PR 模式**（domain-driven-kit、grounded-access）：
+- **PR 模式**（domain-driven-kit）：
   - 不直接提交到 `main`。从最新的 `main` 拉分支，命名为 `<type>/<简短描述>`，例如 `feat/policy-compiler`、`docs/threat-model`；不使用 `codex/`、`claude/` 等工具前缀。
-  - 一个分支只包含它自己的改动。冲突通过 rebase 到 `main` 解决，合并方式只用 rebase。未经明确指示，不合并 PR、不发布版本、不执行部署。
+  - 一个分支只包含它自己的改动。冲突通过 rebase 到 `main` 解决，合并方式只用 rebase。
+  - 必需的检查通过后，自行以 rebase 方式合并自己的 PR 并删除分支，公开和私有仓库都适用。发布版本、执行部署仍需明确指示。
   - **PR 标题**：英文，格式与提交信息相同。
   - **PR 描述**：中英双语。先写完整的英文版，然后一条分隔线（`---`），再写内容相同的中文版。只写改动本身：背景、范围、契约或数据模型变化、关键设计决策；不写「测试」「风险」「部署」等章节（测试结果看 CI），不加 AI 署名页脚。功能的第一个 PR 按全新功能来写，不罗列开发过程中修过的问题。
   - **PR 图示**：按 `show-me` skill 编写。每个要点选最小的视图（逻辑用伪代码，控制流用调用树，目录职责用浅层目录树，交互与数据流用 `mermaid`，改动点用 `diff`），通常每个 PR 1—3 张，用 `text`、`diff` 或 `mermaid` 代码块写在对应文字旁边。图放在英文部分，中文部分引用即可。
