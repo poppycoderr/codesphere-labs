@@ -8,7 +8,7 @@
 2. source 上一个更新 100 万行的大事务提交后，replica 才开始应用它；应用期间后续心跳已被接收（`RECEIVED_TRANSACTION_SET` 包含它们）但全部排队未应用，IO 与 SQL 线程始终正常。
 3. 并行回放：积压 2 万个更新互不相关行的事务，4 个 worker 的追平时间明显短于 1 个，事务均匀分配；全部更新同一行时，4 个 worker 与 1 个耗时相当，事务几乎全部落在一个 worker 上。
 4. replica 上同时运行全表查询时，同样积压的追平时间显著变长。
-5. 把 replica 从复制网络断开后，在 `replica_net_timeout` 到期之前，IO 状态仍为 `ON`、`Seconds_Behind_Source` 仍为 0，业务序号持续落后；到期后才变为 `CONNECTING` 与 `NULL`；网络恢复后重新连接并追平。
+5. 把 replica 从复制网络断开后，在 `replica_net_timeout` 到期之前，IO 状态仍为 `ON`、`Seconds_Behind_Source` 仍为 0（断开那一刻可能采到一个 1，同步时它本来就会在 0 和 1 之间跳），业务序号持续落后；到期后才变为 `CONNECTING` 与 `NULL`；网络恢复后重新连接并追平。
 6. 实验结束时三个节点的 GTID 集合与三张业务表的 `CHECKSUM TABLE` 完全相同。
 
 ## 二、适用版本与环境

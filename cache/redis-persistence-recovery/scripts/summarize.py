@@ -69,8 +69,10 @@ for r in rows("load-times.tsv"):
     lt[r["file"]] = (int(r["dbsize"]), max(sec), size)  # 日志同时有分文件与总计两行，取总计
     print(f"信息：{r['file']}：DBSIZE {r['dbsize']}，加载 {max(sec):.3f}s，文件 {size / 1e6:.1f} MB")
 check(all(v[0] == 1_000_000 for v in lt.values()), "四种文件都恢复出 1,000,000 个 key")
-check(lt["rdb"][1] < lt["aof-incr-only"][1] and lt["aof-rdb-preamble"][1] < lt["aof-incr-only"][1] and lt["rdb"][2] < lt["aof-incr-only"][2],
-      f"RDB（{lt['rdb'][1]:.2f}s）与带 RDB 前导的 AOF（{lt['aof-rdb-preamble'][1]:.2f}s）加载快于只有 incr 的 AOF（{lt['aof-incr-only'][1]:.2f}s）与纯命令 AOF（{lt['aof-rewritten-plain'][1]:.2f}s）")
+check(3 * lt["rdb"][2] < lt["aof-incr-only"][2] and 3 * lt["aof-rdb-preamble"][2] < lt["aof-incr-only"][2],
+      f"RDB（{lt['rdb'][2] / 1e6:.1f} MB）与带 RDB 前导的 AOF（{lt['aof-rdb-preamble'][2] / 1e6:.1f} MB）不到只有 incr 的 AOF（{lt['aof-incr-only'][2] / 1e6:.1f} MB）的三分之一")
+# 本机上逐条重放只慢约四分之一，小于共享机器的波动（GitHub Actions 上同样大小的两个 RDB 格式文件差过 37%），耗时只记录
+print(f"信息：加载耗时：RDB {lt['rdb'][1]:.2f}s，带 RDB 前导的 AOF {lt['aof-rdb-preamble'][1]:.2f}s，只有 incr 的 AOF {lt['aof-incr-only'][1]:.2f}s，纯命令 AOF {lt['aof-rewritten-plain'][1]:.2f}s")
 
 # 截断与损坏
 t_def = (out / "corrupt-truncated-default.txt").read_text()

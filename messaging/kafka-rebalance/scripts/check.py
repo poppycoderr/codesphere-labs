@@ -32,7 +32,8 @@ ok(all(k < 300 and m > 1000 for k, m in split[("coop", "healthy")]),
 ok(all(k < 300 and m > 300 for k, m in split[("consumer", "healthy")]),
    "新协议、成员都健康：保留的分区几乎不停，被移动的分区有停顿（长短取决于心跳周期）")
 ok(all(v > 5000 for v in c1kept["eager"]), "eager、有慢成员：健康成员 C1 保留的分区也陪着停了 5 秒以上")
-ok(all(v < 500 for v in c1kept["coop"] + c1kept["consumer"]), "协作式与新协议、有慢成员：C1 保留的分区不受影响")
+# 平时 150 毫秒左右，GitHub Actions 上出现过 604 毫秒的停顿；陪着慢成员等是 5 秒以上
+ok(all(v < 2000 for v in c1kept["coop"] + c1kept["consumer"]), "协作式与新协议、有慢成员：C1 保留的分区不受影响")
 ok(all("扩容后首次分配" in l and "（慢处理结束之后）" in l.split("扩容后首次分配")[1] for l in detail["eager"] + detail["coop"]),
    "eager 与协作式：慢成员处理期间，组里没有完成任何重新分配")
 ok(all("（慢处理结束之后）" in l.split("C1 首次撤销")[1].split("；")[0] for l in detail["coop"]), "协作式：连 C1 交出分区都要等慢成员结束")

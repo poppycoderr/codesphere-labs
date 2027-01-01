@@ -47,8 +47,11 @@ u, k, i = lookup("lookup"), lookup("lookup-skewed"), lookup("lookup-int")
 for name, r in (("字符串均匀", u), ("字符串热键", k), ("int 均匀", i)):
     assert r[1][0] < r[1][1], (name, r[1])
     assert r[256][0] > 3 * r[256][1], (name, r[256])
-# 交叉点随机器变化（本机均匀 2、热键 16；CI 上 2 与 4），只断言热键让交叉点后移
-assert cross(k) > cross(u), (cross(u), cross(k))
-print(f"通过：N=1 时顺序扫描都更快；均匀分布从 N={cross(u)} 起 HashMap 更快，90% 热键时推迟到 N={cross(k)}；N=256 时 HashMap 都快 3 倍以上")
+# 交叉点随机器变化（本机均匀 2、热键 16；CI 上热键是 4 或 2），只记录；断言的是让它后移的原因：热键让同样长度的扫描快得多
+assert cross(k) >= cross(u), (cross(u), cross(k))
+for n in (8, 16, 32):
+    assert u[n][0] > 2 * k[n][0], (n, u[n], k[n])
+print(f"通过：N=1 时顺序扫描都更快；N=8 到 32 时，90% 热键的扫描不到均匀分布的一半耗时；N=256 时 HashMap 都快 3 倍以上")
+print(f"记录：均匀分布从 N={cross(u)} 起 HashMap 更快，90% 热键从 N={cross(k)} 起")
 PY
 log "全部通过，输出在 $OUT"

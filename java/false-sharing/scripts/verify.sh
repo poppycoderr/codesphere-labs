@@ -27,7 +27,8 @@ expect_regex "$f" "^layout.contended	a@144 b@280$" "打开开关后 @Contended �
 expect_regex "$OUT/layout-default.tsv" "^layout.contended	a@16 b@24$" "默认配置下应用类的 @Contended 不生效"
 expect_regex "$OUT/cache-line.txt" "ContendedPaddingWidth += 128" "@Contended 的默认填充宽度是 128 字节"
 solo=$(val write.solo)
-ge "$(val ratio.adjacent_vs_contended)" 3 "相邻字段比 @Contended 慢 3 倍以上"
+# 本机慢得多；GitHub Actions 上两个 vCPU 的位置不固定，出现过 2.42 倍
+ge "$(val ratio.adjacent_vs_contended)" 1.5 "相邻字段比 @Contended 慢 1.5 倍以上"
 le "$(val write.contended)" "$(awk -v s="$solo" 'BEGIN{print s*2}')" "@Contended 的两线程耗时不超过单线程的 2 倍"
 le "$(val write.padded120)" "$(awk -v s="$solo" 'BEGIN{print s*2}')" "两侧各 120 字节填充的两线程耗时不超过单线程的 2 倍"
 # 本机约 9 倍；GitHub Actions 上相隔 32 个元素的基线有时偏高（1.82—4.68 ns），相邻元素仍慢 2.8 倍以上
