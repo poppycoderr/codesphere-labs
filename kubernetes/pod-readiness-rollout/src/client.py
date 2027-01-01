@@ -25,7 +25,7 @@ while time.monotonic() < end:
         fail["connection refused"] += 1
     except TimeoutError:
         fail["timeout"] += 1
-    except OSError as e:
+    except (OSError, http.client.HTTPException) as e:   # 服务端在响应途中退出时是 IncompleteRead，它不属于 OSError
         fail[type(e).__name__] += 1
     time.sleep(max(0.0, 0.02 - (time.monotonic() - start)))
 print("RESULT " + json.dumps({"ok": ok, "fail": sum(fail.values()), "reasons": dict(fail), "versions": dict(versions)}, sort_keys=True), flush=True)

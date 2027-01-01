@@ -35,7 +35,8 @@ deploy() {
 client_start() { m client --name "$1" --duration "$2" | k apply -f - >/dev/null; k wait --for=condition=Ready "pod/$1" --timeout=120s >/dev/null; sleep 2; }
 client_result() {
   k wait --for=jsonpath='{.status.phase}'=Succeeded "pod/$1" --timeout=300s >/dev/null
-  k logs "$1" | sed -n 's/^RESULT //p'
+  # 函数在命令替换里运行，set -e 不会因为 wait 失败而中止；没有结果时把客户端日志打出来再退出
+  k logs "$1" | sed -n 's/^RESULT //p' | grep . || { k logs "$1" >&2; echo "客户端 $1 没有输出结果" >&2; return 1; }
 }
 # pods_of <版本>：未处于删除中的 Pod 的 phase/ready
 pods_of() { k get pods -l "app=web,ver=$1" -o json | python3 scripts/pods.py; }
