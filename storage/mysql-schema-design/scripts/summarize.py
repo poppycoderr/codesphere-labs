@@ -33,8 +33,11 @@ check(same64 < 3 * tps("same-row", 1), f"同一行：1 线程 {tps('same-row', 1
 for t in (16, 64):
     # 线程启动有先后，偶尔有一两次更新恰好不需要等锁，所以按比例断言
     check(int(hr[("same-row", t)]["row_lock_waits"]) >= 0.99 * int(hr[("same-row", t)]["updates"]), f"同一行 {t} 线程：几乎每次更新都经历锁等待（{hr[('same-row', t)]['row_lock_waits']} / {hr[('same-row', t)]['updates']}）")
-# 吞吐随机器变化（本机 7.4 倍，4 核的 CI 机器 4.4 倍），只断言数量级关系
-check(spread64 > 3 * same64, f"64 线程分散到 1,000 行：{spread64} TPS，是同一行的 {spread64 / same64:.1f} 倍")
+# 锁等待次数不受机器快慢影响：本机和四次 CI 运行里，分散更新只有 9%—11% 要等锁
+waits = int(hr[("spread-1000", 64)]["row_lock_waits"]) / int(hr[("spread-1000", 64)]["updates"])
+check(waits < 0.2, f"64 线程分散到 1,000 行：{waits:.0%} 的更新经历锁等待")
+# 吞吐随机器变化（本机 7.4 倍，CI 上 2.7—9.0 倍），只断言明显更快
+check(spread64 > 1.5 * same64, f"64 线程分散到 1,000 行：{spread64} TPS，是同一行的 {spread64 / same64:.1f} 倍")
 b4, b16 = tps("buckets-4", 64), tps("buckets-16", 64)
 # 4 个桶有没有帮助随机器变化（本机 1.1 倍，CI 上出现过 0.8 倍和 2.7 倍，后一次与 16 桶相当），只记录；断言 16 桶好于单行、但仍不如彻底分散
 check(same64 < b16 < spread64, f"64 线程分桶：4 桶 {b4} TPS（{b4 / same64:.1f}×），16 桶 {b16} TPS（{b16 / same64:.1f}×）")
